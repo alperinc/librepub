@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Locale } from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const C = {
+  en: {
+    title: 'Privacy — LibrePub',
+    description: 'How LibrePub handles your files: browser-first processing, automatic deletion on the server, no tracking, no AI training, and explicit consent before any external AI service sees your text.',
+    h1: 'Privacy',
+    sections: [
+      ['Your files stay on your device by default', 'Validation, repair, optimisation, metadata editing, reading, editing, text restoration and most conversions run inside your browser, in a background worker. The file is never uploaded for these tasks. The page tells you, for every job, whether it runs in your browser or on the server.'],
+      ['When the server is used', 'OCR of scanned books, AI suggestions and very large files can be processed on the LibrePub server. The file is sent over HTTPS, processed in an isolated job directory with time and memory limits, and deleted when you download the result, when you cancel, or automatically after a short time (30 minutes by default). Each job can only be read with a random token that only your browser holds.'],
+      ['AI restoration is off by default', 'AI suggestions are optional. Before any text is sent to an AI service, you must tick a consent box that names the service. LibrePub never uses your books to train AI, and only paragraphs that look damaged are sent.'],
+      ['No tracking', 'LibrePub sets no tracking cookies, runs no analytics or advertising scripts and keeps no account. Server logs record the request method, path and status for operations and security, without query strings, file names or file contents.'],
+      ['What your browser stores', 'Your theme, reader settings, reading positions and bookmarks are stored in your browser’s local storage. When you move a file from one tool to another, it is kept briefly in your browser’s IndexedDB and removed when the next tool opens it. You can clear all of this in your browser settings.'],
+      ['Book look-ups', 'The metadata editor can look up a book by ISBN on Open Library (openlibrary.org). Only the ISBN is sent, and only when you press the button.'],
+      ['DRM', 'LibrePub detects DRM-protected books and tells you. It does not remove or bypass copy protection.'],
+    ],
+  },
+  tr: {
+    title: 'Gizlilik — LibrePub',
+    description: 'LibrePub dosyalarınızı nasıl ele alır: önce tarayıcıda işleme, sunucuda otomatik silme, izleme yok, yapay zekâ eğitimi yok ve harici bir yapay zekâ servisi metninizi görmeden önce açık onay.',
+    h1: 'Gizlilik',
+    sections: [
+      ['Dosyalarınız varsayılan olarak cihazınızda kalır', 'Doğrulama, onarım, optimizasyon, metadata düzenleme, okuma, düzenleme, metin restorasyonu ve dönüşümlerin çoğu tarayıcınızın içinde, arka plandaki bir worker’da çalışır. Bu işler için dosya asla yüklenmez. Sayfa, her iş için tarayıcınızda mı yoksa sunucuda mı çalıştığını size söyler.'],
+      ['Sunucu ne zaman kullanılır', 'Taranmış kitapların OCR’ı, yapay zekâ önerileri ve çok büyük dosyalar LibrePub sunucusunda işlenebilir. Dosya HTTPS ile gönderilir, süre ve bellek sınırları olan yalıtılmış bir iş klasöründe işlenir ve sonucu indirdiğinizde, iptal ettiğinizde veya kısa bir süre sonra (varsayılan 30 dakika) otomatik olarak silinir. Her iş yalnızca tarayıcınızın tuttuğu rastgele bir anahtarla okunabilir.'],
+      ['Yapay zekâ restorasyonu varsayılan olarak kapalı', 'Yapay zekâ önerileri isteğe bağlıdır. Herhangi bir metin bir yapay zekâ servisine gönderilmeden önce, servisin adını belirten bir onay kutusunu işaretlemeniz gerekir. LibrePub kitaplarınızı asla yapay zekâ eğitimi için kullanmaz ve yalnızca hasarlı görünen paragraflar gönderilir.'],
+      ['İzleme yok', 'LibrePub izleme çerezi kullanmaz, analiz veya reklam betiği çalıştırmaz ve hesap tutmaz. Sunucu kayıtları işletim ve güvenlik için istek yöntemini, yolu ve durumu kaydeder; sorgu dizelerini, dosya adlarını veya dosya içeriklerini kaydetmez.'],
+      ['Tarayıcınızın sakladıkları', 'Temanız, okuyucu ayarlarınız, okuma konumlarınız ve yer imleriniz tarayıcınızın yerel depolamasında saklanır. Bir dosyayı bir araçtan diğerine taşıdığınızda, kısa süreliğine tarayıcınızın IndexedDB’sinde tutulur ve sonraki araç açtığında kaldırılır. Bunların hepsini tarayıcı ayarlarınızdan silebilirsiniz.'],
+      ['Kitap aramaları', 'Metadata editörü bir kitabı ISBN ile Open Library’de (openlibrary.org) arayabilir. Yalnızca ISBN, yalnızca düğmeye bastığınızda gönderilir.'],
+      ['DRM', 'LibrePub DRM korumalı kitapları tespit eder ve size bildirir. Kopya korumasını kaldırmaz veya aşmaz.'],
+    ],
+  },
+}[locale];
+---
+<Base locale={locale} slug="privacy" title={C.title} description={C.description}>
+  <div class="wrap">
+    <header class="hero"><h1>{C.h1}</h1></header>
+    <div class="prose">
+      {C.sections.map(([h, p]) => (
+        <section style="margin-bottom:2rem">
+          <h2 style="font-size:1.3rem">{h}</h2>
+          <p>{p}</p>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>

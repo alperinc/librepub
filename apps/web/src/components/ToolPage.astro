@@ -1,0 +1,105 @@
+---
+import Base from '../layouts/Base.astro';
+import { localePath, useT, type Locale } from '../i18n/ui';
+import { TOOL_BY_SLUG, type Tool } from '../i18n/tools';
+import ToolRunner from '../islands/ToolRunner';
+import RestoreTool from '../islands/RestoreTool';
+import Reader from '../islands/Reader';
+import Editor from '../islands/Editor';
+import MetadataEditor from '../islands/MetadataEditor';
+import Batch from '../islands/Batch';
+
+interface Props {
+  locale: Locale;
+  tool: Tool;
+}
+
+const { locale, tool } = Astro.props;
+const t = useT(locale);
+const text = tool.text[locale];
+const site = Astro.site!;
+const pageUrl = new URL(localePath(locale, tool.slug), site).href;
+const app = tool.island === 'reader' || tool.island === 'editor';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: text.h1,
+    url: pageUrl,
+    description: text.description,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (web browser)',
+    inLanguage: locale,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    publisher: { '@type': 'Organization', name: 'LibrePub', url: new URL(localePath(locale), site).href },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'LibrePub', item: new URL(localePath(locale), site).href },
+      { '@type': 'ListItem', position: 2, name: text.h1, item: pageUrl },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: text.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Base locale={locale} slug={tool.slug} title={text.title} description={text.description} jsonLd={jsonLd} wide={app}>
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href={localePath(locale)}>LibrePub</a></li>
+        <li aria-current="page">{text.h1}</li>
+      </ol>
+    </nav>
+    <header class={app ? 'hero hero--compact' : 'hero'} style={app ? 'padding-bottom:1.25rem;padding-top:1.5rem' : 'padding-bottom:2rem'}>
+      <h1>{text.h1}</h1>
+      {!app && <p class="lead">{text.lead}</p>}
+    </header>
+  </div>
+  <div class={app ? 'wrap wrap--app' : 'wrap'}>
+    {tool.island === 'tool' && <ToolRunner client:load locale={locale} config={tool.config!} />}
+    {tool.island === 'restore' && <RestoreTool client:load locale={locale} />}
+    {tool.island === 'reader' && <Reader client:load locale={locale} />}
+    {tool.island === 'editor' && <Editor client:load locale={locale} />}
+    {tool.island === 'metadata' && <MetadataEditor client:load locale={locale} />}
+    {tool.island === 'batch' && <Batch client:load locale={locale} />}
+  </div>
+  <div class="wrap">
+    {app && (
+      <section class="section" style="margin-top:3rem">
+        <p class="lead">{text.lead}</p>
+      </section>
+    )}
+    <section class="section" style={app ? undefined : 'margin-top:3rem'}>
+      <div class="two-col">
+        <div>
+          <h2>{t('common.howto')}</h2>
+          <ol class="steps">{text.steps.map((s) => <li>{s}</li>)}</ol>
+        </div>
+        <div class="faq">
+          <h2>{t('common.faq')}</h2>
+          {text.faq.map((f) => (
+            <details>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <h2>{t('common.related')}</h2>
+      <ul class="related">
+        {tool.related.map((s) => TOOL_BY_SLUG.get(s)).filter(Boolean).map((r) => <li><a href={localePath(locale, r!.slug)}>{r!.text[locale].h1}</a></li>)}
+      </ul>
+    </section>
+  </div>
+</Base>

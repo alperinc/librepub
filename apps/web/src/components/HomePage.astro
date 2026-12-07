@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import Studio from '../islands/Studio';
+import Press, { PRESS_FORMATS } from '../islands/Press';
+import { localePath, useT, type Locale } from '../i18n/ui';
+import { TOOLS } from '../i18n/tools';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useT(locale);
+const site = Astro.site!;
+const home = new URL(localePath(locale), site).href;
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'LibrePub', url: home, inLanguage: locale, description: t('site.description') },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'LibrePub',
+    url: home,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any (web browser)',
+    license: 'https://opensource.org/licenses/MIT',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: t('site.description'),
+  },
+];
+const principles = [1, 2, 3, 4] as const;
+// Only facts the code backs: formats written by core, tool pages, validator check codes, uploads.
+const facts = [
+  { n: String(PRESS_FORMATS.length), key: 'facts.formats' },
+  { n: String(TOOLS.length), key: 'facts.tools' },
+  { n: '120+', key: 'facts.checks' },
+  { n: '0', key: 'facts.uploads' },
+] as const;
+---
+
+<Base locale={locale} slug="" title={t('home.title')} description={t('site.description')} jsonLd={jsonLd}>
+  <div class="wrap">
+    <header class="press">
+      <p class="press__meta"><span><span lang="en">LibrePub</span> · {t('home.meta.left')}</span><span>{t('home.meta.right')}</span></p>
+      <Press client:load locale={locale}>
+        <p class="kicker">{t('home.kicker')}</p>
+        <h1>{t('home.h1')}</h1>
+        <p>{t('home.lead')}</p>
+      </Press>
+    </header>
+    <div style="margin-top:2rem">
+      <Studio client:load locale={locale} />
+    </div>
+  </div>
+
+  <section class="facts" aria-label={t('facts.label')}>
+    <ul class="wrap">
+      {facts.map((f) => (
+        <li>
+          <b>{f.n}</b>
+          <span>{t(f.key)}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <div class="wrap">
+    <section class="section" style="margin-top:3.5rem" aria-labelledby="tools">
+      <div class="section__head"><h2 id="tools">{t('home.tools')}</h2></div>
+      <ol class="toc-grid">
+        {TOOLS.map((tool) => (
+          <li>
+            <a href={localePath(locale, tool.slug)}>
+              <strong>{tool.text[locale].h1}</strong>
+              <span>{tool.text[locale].description.split('. ')[0].replace(/\.$/, '')}.</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="principles">
+      <div class="section__head"><h2 id="principles">{t('home.principles')}</h2></div>
+      <div class="principles">
+        {principles.map((n) => (
+          <div>
+            <h3>{t(`home.p${n}.t`)}</h3>
+            <p>{t(`home.p${n}.d`)}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+</Base>

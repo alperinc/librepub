@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea or a new tool
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem or workflow, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Project principles
+      options:
+        - label: This does not involve removing DRM or sending books to a service without the user's consent.
+          required: true

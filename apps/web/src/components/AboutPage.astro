@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Locale } from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const C = {
+  en: {
+    title: 'About LibrePub — open-source digital publishing studio',
+    description: 'LibrePub is a free, open-source studio for e-books: conversion, validation, repair, OCR, text restoration, editing and reading, built on open standards.',
+    h1: 'About LibrePub',
+    sections: [
+      ['What it is', 'LibrePub is a free, open-source studio for the whole life of an e-book: building, converting, checking, repairing, digitising, cleaning up, editing and reading. It is made for readers, authors, publishers, archivists and anyone who looks after a digital library.'],
+      ['How it is built', 'One engine, written in TypeScript, runs both in your browser and on the server. It follows the published standards — EPUB 3.3, the Open Container Format, PDF, Office Open XML and the Mobipocket/KF8 structure — rather than wrapping other converters. Heavy work such as OCR runs on a server with a job queue, limits and automatic clean-up.'],
+      ['Principles', 'Your original file is never overwritten. Risky changes are shown before they are applied. AI is optional, off by default and fenced in by checks that stop it from inventing text. DRM is detected and reported, never removed.'],
+      ['Open source', 'LibrePub is released under the MIT licence and depends only on permissively licensed libraries and fonts, listed in the project’s third-party licence file. Contributions and bug reports are welcome.'],
+    ],
+  },
+  tr: {
+    title: 'LibrePub hakkında — açık kaynak dijital yayıncılık stüdyosu',
+    description: 'LibrePub, e-kitaplar için özgür ve açık kaynaklı bir stüdyodur: açık standartlar üzerine kurulu dönüştürme, doğrulama, onarım, OCR, metin restorasyonu, düzenleme ve okuma.',
+    h1: 'LibrePub hakkında',
+    sections: [
+      ['Nedir', 'LibrePub, bir e-kitabın tüm yaşamı için özgür ve açık kaynaklı bir stüdyodur: oluşturma, dönüştürme, denetleme, onarma, dijitalleştirme, temizleme, düzenleme ve okuma. Okurlar, yazarlar, yayınevleri, arşivciler ve dijital bir kütüphaneye bakan herkes için yapılmıştır.'],
+      ['Nasıl yapıldı', 'TypeScript ile yazılmış tek bir motor hem tarayıcınızda hem de sunucuda çalışır. Başka dönüştürücüleri sarmalamak yerine yayımlanmış standartları — EPUB 3.3, Open Container Format, PDF, Office Open XML ve Mobipocket/KF8 yapısı — izler. OCR gibi ağır işler; iş kuyruğu, sınırlar ve otomatik temizlik olan bir sunucuda çalışır.'],
+      ['İlkeler', 'Orijinal dosyanızın üzerine asla yazılmaz. Riskli değişiklikler uygulanmadan önce gösterilir. Yapay zekâ isteğe bağlıdır, varsayılan olarak kapalıdır ve metin uydurmasını engelleyen denetimlerle sınırlandırılmıştır. DRM tespit edilir ve bildirilir, asla kaldırılmaz.'],
+      ['Açık kaynak', 'LibrePub MIT lisansıyla yayımlanır ve yalnızca projenin üçüncü taraf lisans dosyasında listelenen, izin verici lisanslı kütüphanelere ve fontlara dayanır. Katkılar ve hata bildirimleri memnuniyetle karşılanır.'],
+    ],
+  },
+}[locale];
+---
+<Base locale={locale} slug="about" title={C.title} description={C.description}>
+  <div class="wrap">
+    <header class="hero"><h1>{C.h1}</h1></header>
+    <div class="prose">
+      {C.sections.map(([h, p]) => (
+        <section style="margin-bottom:2rem">
+          <h2 style="font-size:1.3rem">{h}</h2>
+          <p>{p}</p>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>

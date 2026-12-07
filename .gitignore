@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.astro/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+/tmp/
+/data/
+packages/server/storage/
+test-output/
+# Reference projects studied for the clean-room analysis. They are NOT part of
+# LibrePub and must never be committed or copied from (ePubLift is AGPL-3.0).
+/epublift-main/
+/pdftoepub--main/
+
+# Local tooling of the Claude desktop app (preview servers).
+/.claude/

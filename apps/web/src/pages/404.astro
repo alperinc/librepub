@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import { TOOLS } from '../i18n/tools';
+import { localePath } from '../i18n/ui';
+
+const popular = ['convert', 'pdf-to-epub', 'epub-validator', 'epub-repair', 'epub-editor', 'epub-reader'];
+const tools = TOOLS.filter((t) => popular.includes(t.slug));
+---
+
+<Base locale="en" slug="404" title="Page not found — LibrePub" description="This page does not exist." noindex>
+  <div class="wrap">
+    <header class="hero">
+      <p class="kicker">404</p>
+      <h1>Page not found</h1>
+      <p class="lead">The address may be mistyped, or the page has moved. The most used tools are below.</p>
+      <p class="lead" lang="tr">Sayfa bulunamadı. Adres yanlış yazılmış ya da sayfa taşınmış olabilir. <a href="/tr">Türkçe ana sayfaya git</a>.</p>
+    </header>
+    <section class="section">
+      <ol class="toc-grid">
+        {
+          tools.map((tool) => (
+            <li>
+              <a href={localePath('en', tool.slug)}>
+                <strong>{tool.text.en.h1}</strong>
+                <span>{tool.text.en.description.split('. ')[0].replace(/\.$/, '')}.</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <p style="margin-top:2rem"><a class="btn" href="/">LibrePub home</a></p>
+    </section>
+  </div>
+</Base>

@@ -1,0 +1,57 @@
+{
+  "name": "librepub",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Open-source e-book studio that runs in your browser: convert, validate, repair, edit and read EPUB, PDF, KEPUB, AZW3 and more.",
+  "keywords": [
+    "epub",
+    "ebook",
+    "epub-converter",
+    "pdf-to-epub",
+    "epub-validator",
+    "epub-editor",
+    "kepub",
+    "azw3",
+    "mobi",
+    "ocr",
+    "epubcheck",
+    "ebook-reader",
+    "typescript",
+    "self-hosted",
+    "privacy"
+  ],
+  "homepage": "https://github.com/alperinc/librepub#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alperinc/librepub.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alperinc/librepub/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/server",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @librepub/core && npm run build -w @librepub/server && npm run build -w @librepub/web",
+    "test": "npm run test -w @librepub/core && npm run test -w @librepub/server && npm run test -w @librepub/web",
+    "test:e2e": "playwright test",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:web": "npm run dev -w @librepub/web",
+    "dev:server": "npm run dev -w @librepub/server",
+    "serve": "node scripts/serve-built.mjs",
+    "epubcheck": "node scripts/epubcheck.mjs",
+    "benchmark:ocr": "node scripts/ocr-benchmark.mjs",
+    "licenses": "node scripts/check-licenses.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

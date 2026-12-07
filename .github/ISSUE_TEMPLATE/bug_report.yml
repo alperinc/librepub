@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do **not** attach DRM-protected books, copyrighted books you may not share, or files with personal data. Public-domain samples or a minimal file you made yourself are perfect.
+        Türkçe yazabilirsiniz.
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options: [Converter, PDF to EPUB, OCR, Validator, Repair, Optimizer, Text restoration, Editor, Metadata editor, Reader, Batch, Server / Docker, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps to reproduce, the input format and size.
+      placeholder: "1. Open /pdf-to-epub\n2. Drop a 40-page PDF\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser and OS (or server setup)
+      placeholder: Firefox 140 on Windows 11 / Docker on Ubuntu 24.04
+  - type: textarea
+    id: extra
+    attributes:
+      label: Sample file, screenshots, validator report
+      description: Drag files here if you are allowed to share them.

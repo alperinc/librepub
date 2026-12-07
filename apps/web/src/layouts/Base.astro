@@ -1,0 +1,121 @@
+---
+import '../styles/global.css';
+import { LOCALES, localePath, useT, type Locale } from '../i18n/ui';
+import { NAV } from '../i18n/tools';
+import Logo from '../components/Logo.astro';
+
+interface Props {
+  locale: Locale;
+  /** Page slug without locale prefix ('' for home). */
+  slug: string;
+  title: string;
+  description: string;
+  jsonLd?: Record<string, unknown>[];
+  /** Full-width app layout (reader, editor). */
+  wide?: boolean;
+  /** Pages that must not be indexed (404): no canonical or alternates. */
+  noindex?: boolean;
+}
+
+const { locale, slug, title, description, jsonLd = [], wide = false, noindex = false } = Astro.props;
+const t = useT(locale);
+const site = Astro.site!;
+const url = (l: Locale) => new URL(localePath(l, slug), site).href;
+const canonical = url(locale);
+const other: Locale = locale === 'en' ? 'tr' : 'en';
+const ogImage = new URL('/og.png', site).href;
+const current = slug;
+---
+
+<!doctype html>
+<html lang={locale} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {!noindex && LOCALES.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
+    {!noindex && <link rel="alternate" hreflang="x-default" href={url('en')} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LibrePub" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={locale === 'tr' ? 'tr_TR' : 'en_GB'} />
+    <meta property="og:locale:alternate" content={locale === 'tr' ? 'en_GB' : 'tr_TR'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <script src="/theme.js" is:inline></script>
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d).replace(/</g, '\\u003c')} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">{t('nav.skip')}</a>
+    <header class="masthead">
+      <div class="wrap masthead__bar">
+        <a class="brand" href={localePath(locale)} aria-label="LibrePub">
+          <Logo />
+          <span lang="en">Libr<b>ePub</b></span>
+        </a>
+        <button class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <span>{t('nav.menu')}</span>
+        </button>
+        <nav class="nav" id="site-nav" aria-label={t('nav.menu')}>
+          {NAV.map((n) => <a href={localePath(locale, n.slug)} aria-current={current === n.slug ? 'page' : undefined}>{t(n.key)}</a>)}
+        </nav>
+        <div class="masthead__tools">
+          <a class="icon-btn" href={localePath(other, slug)} hreflang={other} lang={other}>{t('lang.switch')}</a>
+          <button class="icon-btn" type="button" data-theme-toggle aria-label={t('theme.toggle')} title={t('theme.toggle')}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class={wide ? 'app-main' : undefined}>
+      <slot />
+    </main>
+    <footer class="colophon">
+      <div class="wrap">
+        <div class="colophon__row">
+          <span>LibrePub — {t('site.tagline')}</span>
+          <nav aria-label="Footer">
+            <a href={localePath(locale, 'privacy')}>{t('footer.privacy')}</a>
+            <a href={localePath(locale, 'about')}>{t('footer.about')}</a>
+            <a href={import.meta.env.PUBLIC_SOURCE_URL ?? "https://github.com/alperinc/librepub"} rel="noopener">{t('footer.source')}</a>
+          </nav>
+        </div>
+        <p style="margin-top:1rem;max-width:70ch">{t('footer.note')}</p>
+      </div>
+    </footer>
+    <script>
+      const root = document.documentElement;
+      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('librepub-theme', next);
+        } catch {
+          /* private mode */
+        }
+        window.dispatchEvent(new CustomEvent('librepub-theme', { detail: next }));
+      });
+      const btn = document.querySelector<HTMLButtonElement>('[data-menu]');
+      const nav = document.getElementById('site-nav');
+      btn?.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        nav?.setAttribute('data-open', String(open));
+      });
+    </script>
+  </body>
+</html>

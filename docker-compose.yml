@@ -1,0 +1,32 @@
+# Hardened single-host deployment. Put a TLS-terminating reverse proxy in
+# front and set LIBREPUB_TRUST_PROXY=1 so rate limits see real client IPs.
+services:
+  librepub:
+    build:
+      context: .
+      args:
+        SITE_URL: ${SITE_URL:-https://librepub.org}
+    image: librepub:latest
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      LIBREPUB_MAX_UPLOAD_MB: "100"
+      LIBREPUB_JOB_TIMEOUT_S: "300"
+      LIBREPUB_RESULT_TTL_MIN: "30"
+      LIBREPUB_CONCURRENCY: "2"
+      LIBREPUB_TRUST_PROXY: "0"
+      # Optional AI restoration (off unless configured; users must still consent per job):
+      # LIBREPUB_AI_PROVIDER: ollama
+      # LIBREPUB_AI_MODEL: qwen2.5:7b
+      # LIBREPUB_AI_BASE_URL: http://ollama:11434
+      # LIBREPUB_AI_ALLOW_PRIVATE: "1"
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    restart: unless-stopped
