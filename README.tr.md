@@ -13,6 +13,8 @@ EPUB, PDF, KEPUB, AZW3 ve daha fazlasını dönüştürün, doğrulayın, onarı
 [![İzleme yok](https://img.shields.io/badge/izleme-yok-ffd60a?style=flat-square&labelColor=0b0b0b)](SECURITY.md)
 [![Katkılara açık](https://img.shields.io/badge/PR-a%C3%A7%C4%B1k-ffd60a?style=flat-square&labelColor=0b0b0b)](CONTRIBUTING.md)
 
+**[▶ Canlı deneyin: librepub.peekdock.com](https://librepub.peekdock.com/tr)**
+
 [Özellikler](#özellikler) · [Ekran görüntüleri](#ekran-görüntüleri) · [Hızlı başlangıç](#hızlı-başlangıç) · [Nasıl çalışır](#nasıl-çalışır) · [Katkı](#katkı) · [English](README.md)
 
 </div>

@@ -48,6 +48,24 @@ unavailable, and the studio shows that instead of offering them. To use a
 server on another origin, build with `PUBLIC_LIBREPUB_API=https://api.example.org`
 and list the site in `LIBREPUB_CORS_ORIGINS` on the server.
 
+## Windows / IIS (Plesk)
+
+Copy [`deploy/iis/web.config`](../deploy/iis/web.config) into `apps/web/dist` before
+uploading it as the site root. It gives IIS the same clean URLs (`/convert`
+serves `convert.html`), redirects, 404 page, MIME types, cache rules and
+security headers as the Node server. It needs the IIS URL Rewrite module,
+which Plesk installs.
+
+```bash
+SITE_URL=https://books.example.org npm run build -w @librepub/web
+cp deploy/iis/web.config apps/web/dist/
+# upload the contents of apps/web/dist to the site root
+```
+
+Behind Cloudflare in "Full (strict)" mode the origin needs a certificate
+Cloudflare trusts, for example a Cloudflare Origin CA certificate for the
+domain and its subdomains.
+
 ## Configuration
 
 All settings are environment variables with safe defaults

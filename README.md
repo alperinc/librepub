@@ -14,6 +14,8 @@ Convert, validate, repair, edit and read EPUB, PDF, KEPUB, AZW3 and more, with n
 [![No tracking](https://img.shields.io/badge/tracking-none-ffd60a?style=flat-square&labelColor=0b0b0b)](SECURITY.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-ffd60a?style=flat-square&labelColor=0b0b0b)](CONTRIBUTING.md)
 
+**[▶ Try it live: librepub.peekdock.com](https://librepub.peekdock.com)**
+
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Contributing](#contributing) · [Türkçe](README.tr.md)
 
 </div>
