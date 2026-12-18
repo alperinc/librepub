@@ -2,13 +2,13 @@
  * Home page studio: drop any book, see what it really is, and jump to the
  * tools that make sense for it (the file goes along, without uploading).
  */
-import { useState } from 'preact/hooks';
+import { useRef, useState, useEffect } from 'preact/hooks';
 import type { SuggestedAction } from '@librepub/core';
 import { localePath, useT, type Locale, type UiKey } from '../i18n/ui';
 import { runEngine, type EngineError } from '../engine/client';
 import type { DetectResult } from '../engine/protocol';
 import { openIn, type LoadedFile } from '../lib/files';
-import { DropZone, ErrorNotice, FileCard, Progress, WhereBadge } from './ui';
+import { DropZone, ErrorNotice, FileCard, Loading } from './ui';
 
 const TARGET: Record<string, string> = { epub: 'EPUB', kepub: 'KEPUB', azw3: 'AZW3', pdf: 'PDF', txt: 'TXT', markdown: 'Markdown', html: 'HTML', docx: 'DOCX', mobi: 'MOBI' };
 
@@ -67,33 +67,35 @@ export default function Studio(props: { locale: Locale }) {
   const [det, setDet] = useState<DetectResult | null>(null);
   const [err, setErr] = useState<{ code: string; message: string } | null>(null);
 
+  const stop = useRef<(() => void) | null>(null);
+  const results = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (det || err) results.current?.scrollIntoView({ block: 'nearest' });
+  }, [det, err]);
+
   async function onFiles([f]: LoadedFile[]) {
     if (!f) return;
     setFile(f);
     setDet(null);
     setErr(null);
     try {
-      setDet(await runEngine<DetectResult>({ op: 'detect', bytes: f.bytes, fileName: f.fileName }).promise);
+      const task = runEngine<DetectResult>({ op: 'detect', preview: true, bytes: f.bytes, fileName: f.fileName });
+      stop.current = task.cancel;
+      setDet(await task.promise);
     } catch (e) {
+      if ((e as EngineError).code === 'CANCELLED') { setFile(null); return; }
       setErr({ code: (e as EngineError).code ?? 'FAILED', message: (e as Error).message });
     }
   }
 
   if (!file)
     return (
-      <div class="studio">
-        <div class="panel">
-          <DropZone locale={locale} onFiles={onFiles} />
-          <div style="margin-top:1rem">
-            <WhereBadge locale={locale} where="browser" />
-          </div>
-        </div>
-      </div>
+      <DropZone landing locale={locale} onFiles={onFiles} />
     );
 
-  const actions = det?.suggestions ?? [];
+  const actions = [...(det?.suggestions ?? [])].sort((a,b) => Number(b.id === 'read') - Number(a.id === 'read'));
   return (
-    <div class="studio">
+    <div class="studio" ref={results}>
       <div class="panel">
         <FileCard
           locale={locale}
@@ -106,11 +108,7 @@ export default function Studio(props: { locale: Locale }) {
         >
           {det?.epub?.version && <span class="tag">EPUB {det.epub.version}</span>}
         </FileCard>
-        {!det && !err && (
-          <div style="margin-top:1rem">
-            <Progress locale={locale} started={Date.now()} stages={[{ key: 'd', label: t('stage.detecting'), state: 'active' }]} />
-          </div>
-        )}
+        {!det && !err && <Loading locale={locale} name={file.fileName} label={t('stage.detecting')} cancel={() => stop.current?.()} />}
         {err && <ErrorNotice locale={locale} code={err.code} message={err.message} />}
         {det?.detected.extensionMismatch && <div class="notice notice--warn">{t('detect.mismatch', { ext: det.detected.extensionMismatch, format: det.detected.label })}</div>}
         {det?.epub?.drm.protected && <div class="notice notice--danger">{t('val.drm', { scheme: det.epub.drm.scheme ?? 'DRM' })}</div>}
@@ -118,7 +116,9 @@ export default function Studio(props: { locale: Locale }) {
         {det?.pdf && (
           <p class="hint" style="margin-top:0.75rem">
             {locale === 'tr' ? `${det.pdf.pages} sayfa` : `${det.pdf.pages} pages`}
-            {det.pdf.pagesNeedingOcr.length > 0 && (locale === 'tr' ? ` · ${det.pdf.pagesNeedingOcr.length} sayfa OCR gerektiriyor` : ` · ${det.pdf.pagesNeedingOcr.length} pages need OCR`)}
+            {det.pdf.pagesNeedingOcr.length > 0 && (locale === 'tr'
+              ? ' · Taranmış sayfalar var. Manga için EPUB seçin ve OCR’ı kapalı bırakın.'
+              : ' · Scans detected. For comics, choose EPUB and leave OCR off.')}
           </p>
         )}
       </div>
@@ -128,12 +128,15 @@ export default function Studio(props: { locale: Locale }) {
           <ul class="suggest">
             {actions.map((a, i) => {
               const key = a.id === 'convert' ? `convert:${a.target}` : a.id;
-              const label = a.id === 'convert' ? `${t('op.convert')} → ${TARGET[a.target ?? ''] ?? a.target}` : t(`op.${a.id === 'kepub' ? 'convert' : a.id}` as UiKey);
+              const scan = det.pdf?.kind === 'scanned';
+              const label = scan && key === 'convert:epub'
+                ? (locale === 'tr' ? 'EPUB → Sayfaları koru' : 'EPUB → Keep page images')
+                : a.id === 'convert' ? `${t('op.convert')} → ${TARGET[a.target ?? ''] ?? a.target}` : t(`op.${a.id === 'kepub' ? 'convert' : a.id}` as UiKey);
               return (
                 <li key={i}>
                   <button type="button" onClick={() => void openIn(file, localePath(locale, slugFor(a, det.detected.format)))}>
                     {label}
-                    <small>{locale === 'tr' ? (TR_REASONS[key] ?? a.reason) : a.reason}</small>
+                    <small>{scan && key === 'convert:epub' ? (locale === 'tr' ? 'Manga ve çizgi roman için' : 'For manga and comics') : locale === 'tr' ? (TR_REASONS[key] ?? a.reason) : a.reason}</small>
                   </button>
                 </li>
               );

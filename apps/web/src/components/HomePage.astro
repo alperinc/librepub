@@ -1,4 +1,5 @@
 ---
+import '../styles/landing.css';
 import Base from '../layouts/Base.astro';
 import Studio from '../islands/Studio';
 import Press, { PRESS_FORMATS } from '../islands/Press';
@@ -10,6 +11,13 @@ interface Props {
 }
 const { locale } = Astro.props;
 const t = useT(locale);
+const tr = locale === 'tr';
+const featured = [
+  ['convert', tr ? 'Dönüştürücü' : 'Converter', 'M8 31H4V4H29V10M12 13H37V39H12Z','M23 28H42M35 21L42 28L35 35'],
+  ['epub-editor', tr ? 'EPUB editörü' : 'EPUB editor', 'M24 5H5V40H35V23M11 14H18M11 21H15M11 32H23','M17 27L19 20L36 3L42 9L25 26Z'],
+  ['ocr-to-epub', tr ? 'OCR ile metin tanıma' : 'Text recognition', 'M4 14V5H14M30 5H40V14M4 30V39H14M40 30V39H30M13 34L22 10L31 34M16 27H28','M2 23H42'],
+  ['epub-reader', tr ? 'EPUB okuyucu' : 'EPUB reader', 'M2 8Q13 5 22 11Q31 5 42 8V33Q31 30 22 36Q13 30 2 33ZM22 11V36','M2 37Q13 34 22 40Q31 34 42 37']
+];
 const site = Astro.site!;
 const home = new URL(localePath(locale), site).href;
 const jsonLd = [
@@ -38,18 +46,36 @@ const facts = [
 ---
 
 <Base locale={locale} slug="" title={t('home.title')} description={t('site.description')} jsonLd={jsonLd}>
-  <div class="wrap">
-    <header class="press">
-      <p class="press__meta"><span><span lang="en">LibrePub</span> · {t('home.meta.left')}</span><span>{t('home.meta.right')}</span></p>
-      <Press client:load locale={locale}>
-        <p class="kicker">{t('home.kicker')}</p>
-        <h1>{t('home.h1')}</h1>
-        <p>{t('home.lead')}</p>
-      </Press>
+  <div class="wrap landing">
+    <header class="book-hero">
+      <div class="book-intro">
+        <p class="book-label">{t('home.meta.left')}</p>
+        <h1>{tr ? 'E-kitaplarınız için' : 'One studio for'}<br/>{tr ? 'tek bir ' : 'all your '}<span>{tr ? 'stüdyo.' : 'e-books.'}</span></h1>
+        <p class="book-lead">{tr ? 'Dönüştürün, düzenleyin, onarın ve okuyun.' : 'Convert, edit, repair and read.'}</p>
+      </div>
+      <img class="book-device" src="/librepub-reader.webp" alt="" width="1312" height="1199" fetchpriority="high" />
+      <ul class="book-benefits">
+        {(tr ? ['Ücretsiz','Üyelik gerekmez','Dosyalar cihazınızda kalır'] : ['Free','No sign-up','Files stay on your device']).map((v,i)=>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width={i===1?2:3.5}>
+            <path d={i===1?'M4 10H20V22H4ZM7 10V7A5 5 0 0 1 17 7V10':'M3 12L9 18L21 6'} />
+          </svg>{v}</li>)}
+      </ul>
     </header>
-    <div style="margin-top:2rem">
-      <Studio client:load locale={locale} />
-    </div>
+    <Studio client:load locale={locale} />
+    <section class="featured">
+      <div class="book-tools"><h2>{t('home.tools')}</h2><a href="#tools">{tr ? 'Tümünü gör' : 'View all'} <span aria-hidden="true">↗</span></a></div>
+      <div class="quick-links">
+        {featured.map(([slug,label,line,accent])=><a href={localePath(locale,slug)}>
+          <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+            <path d={line}/><path d={accent} fill={slug==='epub-editor'?'var(--signal)':'none'} stroke={slug==='epub-editor'?'currentColor':'var(--signal)'} stroke-width={slug==='epub-editor'?2:4}/>
+          </svg>
+          <span>{label}</span><b aria-hidden="true">↗</b>
+        </a>)}
+      </div>
+    </section>
+    <section class="press" aria-label={t('press.pick')}>
+      <Press client:load locale={locale}><h2>{tr ? 'Biçimleri seçerek dönüştürün' : 'Convert by format'}</h2></Press>
+    </section>
   </div>
 
   <section class="facts" aria-label={t('facts.label')}>
@@ -65,7 +91,7 @@ const facts = [
 
   <div class="wrap">
     <section class="section" style="margin-top:3.5rem" aria-labelledby="tools">
-      <div class="section__head"><h2 id="tools">{t('home.tools')}</h2></div>
+      <div class="section__head"><h2 id="tools">{tr ? "Tüm araçlar" : "All tools"}</h2></div>
       <ol class="toc-grid">
         {TOOLS.map((tool) => (
           <li>

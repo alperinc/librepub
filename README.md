@@ -1,141 +1,141 @@
 <div align="center">
 
-<img src="apps/web/public/og.png" alt="LibrePub — convert, validate, repair, edit and read e-books" width="760">
+<img src="apps/web/public/librepub-reader.webp" alt="LibrePub yellow e-reader" width="350">
 
 # LibrePub
 
-**The open-source e-book studio that runs in your browser.**
-Convert, validate, repair, edit and read EPUB, PDF, KEPUB, AZW3 and more, with no upload and no account.
+**One studio for all your e-books.**
+
+Convert, edit, repair, validate and read books in your browser.
 
 [![MIT licence](https://img.shields.io/badge/licence-MIT-ffd60a?style=flat-square&labelColor=0b0b0b)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/alperinc/librepub?style=flat-square&labelColor=0b0b0b&color=ffd60a)](https://github.com/alperinc/librepub/stargazers)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-ffd60a?style=flat-square&labelColor=0b0b0b&logo=typescript&logoColor=white)](tsconfig.base.json)
-[![EPUBCheck](https://img.shields.io/badge/W3C%20EPUBCheck-passing-ffd60a?style=flat-square&labelColor=0b0b0b)](scripts/epubcheck.mjs)
-[![No tracking](https://img.shields.io/badge/tracking-none-ffd60a?style=flat-square&labelColor=0b0b0b)](SECURITY.md)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ffd60a?style=flat-square&labelColor=0b0b0b)](CONTRIBUTING.md)
 
-**[▶ Try it live: librepub.peekdock.com](https://librepub.peekdock.com)**
+**[Try LibrePub online](https://librepub.peekdock.com/)** · [Türkçe](README.tr.md)
 
-[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Contributing](#contributing) · [Türkçe](README.tr.md)
+[Features](#features) · [PDF conversion](#pdf-conversion) · [Self-hosting](#self-hosting) · [Testing](#testing)
 
 </div>
 
-<br>
-
-![LibrePub home page: pick a source and a target format, then drop a book](docs/images/home.png)
-
-## Why LibrePub?
-
-- **Your books stay on your device.** Conversion, validation, repair, editing and reading run inside your browser, in a Web Worker. Nothing is uploaded unless you choose a server job (OCR, very large files), and the page always says where the work happens.
-- **Real conversions, checked.** Generated EPUBs pass W3C EPUBCheck in the test harness, and every EPUBCheck error found so far became a validator check, a repair and a regression test.
-- **It fixes books, not only converts them.** About 120 checks with clear messages; safe fixes are applied for you, risky ones wait for your approval.
-- **One studio instead of five tools.** Converter, validator, repair, optimiser, text restoration, editor, metadata editor, reader and batch processing, all in one place.
-- **Free and honest.** MIT licence, no ads, no tracking, no account. AI is off by default and asks before each job. Your books are never used for AI training. There is no DRM removal.
+LibrePub is a free, open-source e-book studio. Drop a book or choose a file and the studio detects its format, shows the available actions and opens the appropriate tool. No account or paid subscription is required.
 
 ## Features
 
-| | |
+| Tool | What it does |
 |---|---|
-| 🔁 **Convert** | Any of EPUB, KEPUB, PDF, MOBI, AZW3, DOCX, HTML, Markdown and TXT to any of EPUB 3, KEPUB, AZW3, MOBI, PDF, DOCX, HTML, Markdown and TXT. PDF → EPUB rebuilds chapters, headings, paragraphs, footnotes and images. EPUB → PDF is a real typesetter (hyphenation, running heads, page numbers, table of contents). |
-| 🔎 **Validate** | 120+ checks for container, OPF, navigation, XHTML, CSS, links, images and accessibility, with four severities, file and line, and a fix for most of them. |
-| 🛠️ **Repair** | Safe fixes are applied automatically, risky ones only after you review them. Modernises EPUB 2 to EPUB 3. Your original file is never overwritten. |
-| 🧹 **Optimise** | Lossless image recompression, CSS clean-up, duplicate removal, and device profiles for Kobo, Kindle, Apple Books, Tolino and PocketBook. |
-| ✍️ **Restore text** | Fixes broken characters, mojibake, split words and OCR errors, with a Turkish profile. Optional AI restoration (OpenAI-compatible, Qwen or local Ollama) needs your consent for every job. |
-| 🔤 **OCR** | Scanned PDFs are cleaned (deskew, denoise, crop) and recognised with Tesseract on the server, tuned for Turkish and English. |
-| 📝 **Edit** | Code editor with live preview and a visual mode, chapter reordering, table of contents, styles, images, fonts, find and replace across the book, undo/redo, and validation before export. |
-| 🏷️ **Metadata** | Title, authors, series, language, identifiers, subjects and cover. |
-| 📖 **Read** | Paginated or scrolling reader with light, dark and sepia themes, search, bookmarks and a saved reading position. |
-| 📦 **Batch** | Convert, validate, repair or optimise hundreds of books at once and download a ZIP. |
-| 🌍 **Languages** | English and Turkish interface; translations are welcome. |
+| Converter | Convert between EPUB, KEPUB, PDF, AZW3, MOBI, DOCX, HTML, Markdown and TXT. |
+| PDF to EPUB | Rebuild flowing text, headings, paragraphs, footnotes and images, or preserve scanned pages as images. |
+| OCR | Recognise Turkish and English text locally using Tesseract.js and WebAssembly. |
+| EPUB validator | 120+ checks for container, manifest, spine, navigation, XHTML, CSS, links and accessibility. |
+| EPUB repair | Apply safe fixes, review risky fixes and modernise EPUB 2 books to EPUB 3. |
+| EPUB optimiser | Recompress images, clean CSS, remove duplicates and apply device profiles. |
+| EPUB editor | Edit XHTML, styles, chapter order and navigation with a live preview. |
+| Metadata editor | Edit the title, author, cover, series, language, identifiers and subjects. |
+| Text restoration | Clean broken characters, OCR errors and split words using rules. Optional AI requires a configured server. |
+| EPUB reader | Read with light, dark or sepia themes, bookmarks and saved reading position. |
+| Batch processing | Convert, validate, repair or optimise multiple books and download the results as ZIP. |
 
-### Formats
+Available in English and Turkish. File selection and drag-and-drop show a loading dialog while the book is being identified or opened. The studio offers cancellation or recovery where supported, including retrying startup and opening a tool directly if browser storage is unavailable.
 
-| Format | Read | Write | Notes |
-|---|:---:|:---:|---|
-| EPUB 2 / 3 | ✅ | ✅ | EPUB 3.3 output |
-| KEPUB (Kobo) | ✅ | ✅ | |
-| PDF | ✅ | ✅ | Digital and scanned (OCR) input; typeset output |
-| AZW3 (KF8) / MOBI | ✅ | ✅ | Native writers; [testing on Kindle devices wanted](ROADMAP.md) |
-| DOCX | ✅ | ✅ | |
-| HTML / Markdown / TXT | ✅ | ✅ | |
-| FB2, RTF, DjVu, KFX | detected | — | Recognised and explained |
-| DRM-protected files | detected | — | Refused with an explanation. LibrePub does not remove DRM. |
+## PDF conversion
 
-Per-feature status, with the test that proves each one: [FEATURE_MATRIX.md](FEATURE_MATRIX.md).
+Choose the appropriate workflow for the source material.
 
-## Screenshots
-
-| Validator report | Editor with live preview |
+| PDF type | Recommended workflow |
 |---|---|
-| ![Validator report listing errors with file, line and a "can be repaired" mark](docs/images/validator.png) | ![EPUB editor with chapter list, XHTML source and preview](docs/images/editor.png) |
-| **Reader (dark theme)** | **Dark theme** |
-| ![Reader showing a chapter with progress bar](docs/images/reader.png) | ![LibrePub home page in the dark theme](docs/images/home-dark.png) |
+| Digital novels and prose | PDF → EPUB with novel mode for chapter headings, dialogue, verse, quotations and paragraph reconstruction. |
+| Scanned text | OCR → EPUB with Turkish, English or both language models. Text recognition runs locally on the static site. |
+| Manga, comics and image-heavy scans | PDF → EPUB with OCR disabled to retain the original page images in a fixed-layout EPUB, one spine item per scanned page. |
 
-## Quick start
+PDF layout recovery uses heuristics. Complex typography, unusual layouts and low-quality scans can still require manual editing. OCR takes time and large files are limited by available device memory. The browser downloads the OCR engine and language models when needed.
 
-**Docker** (studio, API and Tesseract OCR in one container):
+### Supported formats
 
-```bash
+| Format | Read | Write |
+|---|:---:|:---:|
+| EPUB 2 / 3 | Yes | Yes (EPUB 3) |
+| KEPUB (Kobo) | Yes | Yes |
+| PDF | Yes | Yes |
+| AZW3 (KF8) / MOBI | Yes | Yes |
+| DOCX | Yes | Yes |
+| HTML / Markdown / TXT | Yes | Yes |
+| FB2, RTF, DjVu, KFX | Detection only | No |
+| DRM-protected files | Detection only | No |
+
+Kindle-generated files and physical e-reader compatibility still need broader testing. See the [feature matrix](FEATURE_MATRIX.md) and [roadmap](ROADMAP.md).
+
+## Privacy and deployment
+
+- The hosted static studio processes books in the browser, including OCR, conversion, reading, validation and repair.
+- Downloads are new files. Your original file is never overwritten.
+- No account is required. LibrePub does not remove DRM.
+- Optional self-hosted server jobs can upload the selected book with consent. Server-side AI requires configuration and is disabled on the static site.
+
+## Self-hosting
+
+### Static hosting (Windows Plesk / IIS included)
+
+Use Node.js 22+ on the build machine. The deployed web server only needs to serve static files. No Python, Node.js or Tesseract installation is required on the Windows hosting account.
+
+```powershell
 git clone https://github.com/alperinc/librepub.git
 cd librepub
-docker compose up -d --build
-# open http://127.0.0.1:8080
+npm ci
+.\build-plesk.ps1
 ```
 
-**From source** (Node.js 22 or newer):
+Upload the contents of the generated Plesk ZIP to your site's document root. IIS requires URL Rewrite and the included web.config. See [Plesk instructions (Turkish)](PLESK-TR.md) and [self-hosting](docs/self-hosting.md).
+
+### Docker and optional server
 
 ```bash
-npm install
+docker compose up -d --build
+# http://127.0.0.1:8080
+```
+
+### Development
+
+```bash
+npm ci
 npm run build
-npm run serve        # http://127.0.0.1:8080
+npm run dev:web
+# http://localhost:4321
 ```
 
-Server options, OCR setup and reverse proxy notes: [docs/self-hosting.md](docs/self-hosting.md).
+For the optional Node server, run npm run serve after building. See [server configuration](docs/self-hosting.md).
 
-## How it works
+## Testing
 
-```mermaid
-flowchart LR
-  F[Your book] --> W["Engine in your browser<br/>(Web Worker)"]
-  W -->|convert · validate · repair<br/>edit · optimise · read| O[New file you download]
-  W -.->|only if you choose:<br/>OCR, very large files| S["LibrePub server<br/>files deleted after 30 min"]
-  S -.-> O
+```bash
+npm test
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-- **`packages/core`**: the engine, written in TypeScript with no native dependencies. It handles ZIP, XML, EPUB, PDF, MOBI/AZW3, DOCX, the validator, repair, optimiser, typesetter, restoration and OCR adapters, and runs in both the browser and Node.
-- **`apps/web`**: an Astro static site with Preact islands and a strict Content Security Policy.
-- **`packages/server`**: a Fastify API with a job queue, worker threads and Tesseract, hardened for public hosting.
+The unit and integration suites cover conversion, EPUB integrity, PDF layout, OCR adapters and server behaviour. Browser regression tests cover file loading, recovery from unavailable storage, reading and tool handoff. The static OCR tests exercise Turkish, English, both languages and blank pages (run with PUBLIC_LIBREPUB_STATIC=1 and the static web build).
 
-Design decisions: [ARCHITECTURE.md](ARCHITECTURE.md) · Security model: [SECURITY.md](SECURITY.md)
+The independent [EPUBCheck harness](scripts/epubcheck.mjs) checks generated sample EPUBs. Individual books may still need review.
+
+## Project structure
+
+| Directory | Purpose |
+|---|---|
+| packages/core | TypeScript conversion, validation, repair, PDF analysis and EPUB engine. |
+| apps/web | Astro frontend, Preact tools and browser workers. |
+| packages/server | Optional Fastify API, job queue, Tesseract and AI adapters. |
+| deploy/iis | Windows IIS configuration. |
+| e2e | Playwright browser tests. |
+
+See [architecture](ARCHITECTURE.md), [security](SECURITY.md) and [third-party licences](THIRD_PARTY_LICENSES.md).
 
 ## Contributing
 
-Contributions of every size are welcome: bug reports with a sample file, translations, Kindle and Kobo device testing, new validator checks, or a whole tool. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the open items in the [roadmap](ROADMAP.md).
-
-```bash
-npm install
-npm run dev:web      # studio at http://localhost:4321
-npm test             # unit and integration tests
-```
-
-## Principles
-
-- Your original file is never overwritten; every operation writes a new file.
-- No DRM removal. Protected files are detected, and you are told why they cannot be processed.
-- No tracking, no account, no unnecessary personal data.
-- AI is optional, off by default and needs consent for each job. Books are never used for training.
-
-## Support the project
-
-If LibrePub saves you time, **give it a ⭐**. It is the simplest way to help other readers, authors and publishers find it. Sharing it with your book club or publishing team helps too.
-
-<a href="https://star-history.com/#alperinc/librepub&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=alperinc/librepub&type=Date&theme=dark">
-    <img alt="Star history of LibrePub" src="https://api.star-history.com/svg?repos=alperinc/librepub&type=Date" width="600">
-  </picture>
-</a>
+Bug reports, sample files that you have permission to share, translations, e-reader testing and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If LibrePub helps you, consider giving the repository a star.
 
 ## Licence
 
-[MIT](LICENSE). Bundled fonts are under the SIL Open Font License 1.1; all dependencies are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+[MIT](LICENSE). Bundled fonts use the SIL Open Font Licence 1.1. Other third-party components retain their [respective licences](THIRD_PARTY_LICENSES.md).
+

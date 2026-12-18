@@ -517,6 +517,8 @@ export interface PdfImportOptions extends AnalyzeOptions {
   language?: string;
   /** Extract embedded images (default true). */
   images?: boolean;
+  /** Recognize novel headings, dialogue, inset quotations and verse. */
+  novel?: boolean;
   /** Join words hyphenated at line ends (default true). */
   dehyphenate?: boolean;
   /** Remove running headers, footers and page numbers (default true). */
@@ -718,9 +720,14 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
     const language = o.language ?? analysis.language ?? 'en';
 
     const jpeg = analysis.encrypted || !(o.images || o.scannedFallback === 'image') ? null : await jpegExtractor(bytes);
+    // A comic can contain small illustrations and blank separators between scans.
+    // Preserve those pages too, without switching mixed or digital books to image mode.
+    const preserveScans = !o.ocr && o.scannedFallback === 'image' && o.chapters === 'auto' &&
+      analysis.kind === 'scanned' && pages.length === analysis.pages &&
+      pages.every(p => p.info.chars === 0 && pdfPages[p.info.index]);
     // OCR scanned (and optionally garbled) pages.
     for (const p of pages) {
-      const needs = p.info.kind === 'scanned' || (p.info.kind === 'text' && p.info.garbled > 0.15 && (o.ocrGarbled ?? true));
+      const needs = preserveScans || p.info.kind === 'scanned' || (p.info.kind === 'text' && p.info.garbled > 0.15 && (o.ocrGarbled ?? true));
       if (!needs || !pdfPages[p.info.index]) continue;
       throwIfAborted(o.signal);
       if (o.ocr) {
@@ -742,9 +749,9 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
         }
         // An empty OCR response must not erase artwork or existing text.
       }
-      if (p.info.kind === 'scanned') {
+      if (preserveScans || p.info.kind === 'scanned') {
         if (o.scannedFallback === 'image') {
-          const raw = jpeg?.(p.info.index);
+          const raw = p.info.kind === 'scanned' ? jpeg?.(p.info.index) : null;
           const img = raw ? null : await renderPdfPage(pdf, pdfPages[p.info.index], 150);
           const id = `page${p.info.index + 1}`;
           resources.push({ id, name: `page-${String(p.info.index + 1).padStart(4, '0')}.${raw ? 'jpg' : 'png'}`, mediaType: raw ? 'image/jpeg' : 'image/png', data: raw ?? encodePng(img!.data, img!.width, img!.height, 4, 6) });
@@ -756,7 +763,9 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
         }
       }
     }
-    if (!o.ocr && analysis.pagesNeedingOcr.length)
+    const fixedImagePages = !o.ocr && o.chapters === 'auto' && analysis.pages > 0 &&
+      report.imagePages.length === analysis.pages;
+    if (!fixedImagePages && !o.ocr && analysis.pagesNeedingOcr.length)
       warnings.push(`${analysis.pagesNeedingOcr.length} page(s) need OCR (scanned or garbled text). ${o.scannedFallback === 'image' ? 'Scanned pages were kept as images.' : 'They were skipped.'}`);
 
     // Images.
@@ -807,7 +816,7 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
 
     // Layout.
     const segPages = pages.map((p) => ({ page: p.content, segs: buildSegments(p.content) }));
-    const isMargin = o.removeHeadersFooters ? detectMargins(segPages) : () => false;
+    const isMargin = o.removeHeadersFooters ? detectMargins(segPages, 0.09, o.novel) : () => false;
     const ordered: Segment[] = [];
     const notes: Note[] = [];
     const noteIndex = new Map<string, string>();
@@ -844,7 +853,7 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
       return id;
     };
     const flow = (segs: Segment[]) => {
-      const r = segmentsToBlocks(segs, stats, edges, { dehyphenate: o.dehyphenate, noteLookup: o.footnotes ? noteLookup : undefined });
+      const r = segmentsToBlocks(segs, stats, edges, { novel: o.novel, dehyphenate: o.dehyphenate, noteLookup: o.footnotes ? noteLookup : undefined });
       report.dehyphenated += r.dehyphenated;
       report.headings += r.headings;
       return r.blocks;
@@ -855,7 +864,15 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
     const useOutline = o.chapters === 'outline' || (o.chapters === 'auto' && outlineEntries.length >= 2);
     let chapters: Chapter[];
     const meta = emptyMeta(o.title ?? analysis.metadata.title ?? titleFromFileName(o.fileName) ?? 'Untitled', language);
-    if (useOutline && outlineEntries.length) {
+    if (fixedImagePages) {
+      report.chapterSource = 'pages';
+      chapters = pages.map(({ info, content }) => ({
+        id: 'scan-' + (info.index + 1),
+        title: String(info.index + 1),
+        blocks: [{ t: 'figure', src: content.images[0].resource, alt: content.images[0].alt ?? '' }],
+        notes: [],
+      }));
+    } else if (useOutline && outlineEntries.length) {
       report.chapterSource = 'outline';
       chapters = [];
       const cuts = outlineEntries
@@ -914,6 +931,7 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
     const book: BookDoc = { meta, chapters, resources, warnings };
     // First page that is a single full-page image becomes the cover.
     const firstImagePage = report.imagePages[0] === 0 ? 'page1' : null;
+    if (fixedImagePages) book.fixedImagePages = true;
     if (firstImagePage) book.cover = firstImagePage;
     return { book, report };
   } finally {

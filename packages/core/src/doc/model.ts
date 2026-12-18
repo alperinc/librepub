@@ -91,6 +91,8 @@ export interface BookMeta {
 }
 
 export interface BookDoc {
+  /** One full-page illustration per chapter, including the cover. */
+  fixedImagePages?: boolean;
   meta: BookMeta;
   chapters: Chapter[];
   resources: Resource[];

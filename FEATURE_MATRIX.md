@@ -10,9 +10,9 @@ A feature is marked ✅ only when an automated test exercises it.
 | ⬜ | Not built |
 | 🚫 | Deliberately not built |
 
-Test locations: core `packages/core/test/*.test.ts` (133 tests), server
-`packages/server/test/*.test.ts` (22), web `apps/web/test` (9), end-to-end
-`e2e/*.spec.ts` (18, Playwright against the production build), independent
+Test locations: core `packages/core/test/*.test.ts` (138 tests), server
+`packages/server/test/*.test.ts` (22), web `apps/web/test` (12), end-to-end
+`e2e/*.spec.ts` (Playwright against the production build), independent
 validation `scripts/epubcheck.mjs` (W3C EPUBCheck 5.3.0, 16 sample outputs),
 OCR accuracy `scripts/ocr-benchmark.mjs`.
 
@@ -41,9 +41,18 @@ OCR accuracy `scripts/ocr-benchmark.mjs`.
 | Tesseract on the server (Turkish + English) | ✅ | `runtime.test.ts` (fake executable); OCR benchmark against the Docker image with real Tesseract 5.3.0: CER 0–0.65 % on four synthetic Turkish pages (`docs/ocr-benchmark.md`) |
 | Turkish optimisation (tur+eng models, Turkish letters, OCR digit/letter fixes) | ✅ | benchmark; `restore.test.ts` |
 | EasyOCR / PaddleOCR | 🟡 | Parsers and HTTP adapter tested with recorded responses (`ocr-engines.test.ts`). **Not run or measured** — no Python stack available |
-| tesseract.js in the browser | 🟡 | Adapter tested with a stubbed worker; **not wired into the studio** |
+| Tesseract.js in the browser (Turkish + English) | Built | e2e/ocr-local.spec.ts (static build, local recognition without API or external requests) |
 | Engine comparison (CER/WER, confidence) | ✅ | `ocr-engines.test.ts`; used by the benchmark |
 | Real-scan accuracy | ⬜ | Benchmark uses synthetic pages only |
+| Novel PDF mode | Built | packages/core/test/novel.test.ts (numbered headings, dialogue, verse, quotations, Turkish word joins and notes) |
+| Scanned page fixed layout | Built | packages/core/test/scan-layout.test.ts (one spine item per page, cover and viewport) |
+
+## File loading
+
+| Feature | Status | Verified by |
+|---|---|---|
+| Loading dialog and cancellation | Built | e2e/file-loading.spec.ts |
+| Unavailable browser storage and invalid input recovery | Built | e2e/file-loading.spec.ts |
 
 ## Validation and repair
 
@@ -110,3 +119,5 @@ OCR accuracy `scripts/ocr-benchmark.mjs`.
 | Never overwrite the original | ✅ | Every result is a new download; E2E checks new file names |
 | Permissive dependencies only | ✅ | `npm run licenses` |
 | No books used for AI training, no unnecessary personal data | ✅ by design | No analytics, accounts or cookies; see SECURITY.md |
+
+

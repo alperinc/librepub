@@ -55,7 +55,8 @@ function spawn(): Worker {
 export function runEngine<T>(req: Request, onProgress?: Pending['onProgress']): RunHandle<T> {
   worker ??= spawn();
   const id = nextId++;
-  const copy = { ...req, bytes: req.bytes.slice() } as Request;
+  // The reader only needs the name and size once extraction starts.
+  const copy = req.op === 'readerFiles' ? req : { ...req, bytes: req.bytes.slice() } as Request;
   const w = worker;
   const promise = new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress });

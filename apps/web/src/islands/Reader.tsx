@@ -4,11 +4,12 @@
  * iframe. Settings, positions and bookmarks are kept in localStorage.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { openEpub, readingOrder, type EpubBook, type TocEntry } from '@librepub/core';
+import { runEngine } from "../engine/client";
+import { Container, openContainer, readingOrder, type EpubBook, type TocEntry } from '@librepub/core';
 import { useT, type Locale } from '../i18n/ui';
 import type { LoadedFile } from '../lib/files';
 import { parseContent, renderDocument, ResourceUrls } from '../lib/epub-view';
-import { DropZone, FileCard, Segmented, WhereBadge } from './ui';
+import { Loading, DropZone, FileCard, Segmented, WhereBadge } from './ui';
 
 type Theme = 'light' | 'sepia' | 'dark';
 type Font = 'book' | 'serif' | 'sans';
@@ -142,26 +143,40 @@ export default function Reader(props: { locale: Locale }) {
     [spine, toc],
   );
 
-  function onFiles([f]: LoadedFile[]) {
+  const [rendering, setRendering] = useState(false);
+  const [opening, setOpening] = useState('');
+  const stop = useRef<(() => void) | null>(null);
+  async function onFiles([f]: LoadedFile[]) {
     if (!f) return;
     setError(null);
     try {
-      const b = openEpub(f.bytes);
+      setOpening(f.fileName);
+      const task = runEngine<{ files: [string, Uint8Array][] }>({ op: 'readerFiles', bytes: f.bytes });
+      stop.current = task.cancel;
+      const { files } = await task.promise;
+      const b = openContainer(Container.fromEntries(files));
       if (b.drm.protected) {
         setError(t('val.drm', { scheme: b.drm.scheme ?? 'DRM' }));
         return;
       }
+      const readable = readingOrder(b).filter(m => m.path && /html|xml/.test(m.mediaType));
+      if (!readable.length)
+        throw new Error(locale === 'tr' ? 'Okunabilir bölüm bulunamadı.' : 'No readable chapters found.');
       urls.current?.revokeAll();
       urls.current = new ResourceUrls(b.container);
+      setRendering(true);
       setFile(f);
       setBook(b);
       const k = bookKey(b);
       const pos = load<Position>(`${k}-pos`, { chapter: 0, fraction: 0 });
       setBookmarks(load<{ list: Bookmark[] }>(`${k}-marks`, { list: [] }).list);
       pending.current = { fraction: pos.fraction };
-      setChapter(Math.min(pos.chapter, Math.max(0, readingOrder(b).length - 1)));
+      setChapter(Math.max(0, Math.min(Number.isInteger(pos.chapter) ? pos.chapter : 0, readable.length - 1)));
     } catch (e) {
-      setError((e as Error).message);
+      if ((e as { code?: string }).code !== "CANCELLED") setError((e as Error).message);
+    } finally {
+      stop.current = null;
+      setOpening("");
     }
   }
 
@@ -171,14 +186,21 @@ export default function Reader(props: { locale: Locale }) {
   /* Render the current chapter. */
   useEffect(() => {
     if (!book || !spine[chapter] || !frame.current || !urls.current) return;
-    const r = renderDocument(book.container, spine[chapter].path!, urls.current, { extraCss: hostCss(settings) });
-    frame.current.srcdoc = r.html;
+    try {
+      const r = renderDocument(book.container, spine[chapter].path!, urls.current, { extraCss: hostCss(settings) });
+      frame.current.srcdoc = r.html;
+    } catch (e) {
+      setRendering(false);
+      setError((e as Error).message);
+      setBook(null);
+      setFile(null);
+    }
   }, [book, spine, chapter, settings]);
 
   const measure = useCallback(() => {
     const doc = frame.current?.contentDocument;
     const win = frame.current?.contentWindow;
-    if (!doc || !win) return;
+    if (!doc?.documentElement || !win || doc.URL === 'about:blank') return;
     const el = doc.scrollingElement ?? doc.documentElement;
     if (settings.mode === 'paged') {
       const w = win.innerWidth || 1;
@@ -203,8 +225,10 @@ export default function Reader(props: { locale: Locale }) {
   /* After each load: wire events, restore the pending position. */
   const onLoad = useCallback(() => {
     const doc = frame.current?.contentDocument;
-    if (!doc) return;
+    if (!doc?.documentElement || doc.URL === 'about:blank') return;
+    setRendering(false);
     const finish = () => {
+      if (frame.current?.contentDocument !== doc) return;
       const m = measure();
       if (!m) return;
       const p = pending.current;
@@ -360,7 +384,8 @@ export default function Reader(props: { locale: Locale }) {
     return (
       <div class="studio">
         <div class="panel">
-          <DropZone locale={locale} onFiles={onFiles} accept=".epub,.kepub,application/epub+zip" />
+          {opening && <Loading locale={locale} name={opening} label={locale === 'tr' ? 'Kitap açılıyor…' : 'Opening book…'} cancel={() => stop.current?.()} />}
+          {!opening && <DropZone locale={locale} onFiles={onFiles} accept=".epub,.kepub,application/epub+zip" />}
           {error && <div class="notice notice--danger">{error}</div>}
           <div style="margin-top:1rem">
             <WhereBadge locale={locale} where="browser" />
@@ -373,6 +398,7 @@ export default function Reader(props: { locale: Locale }) {
   const th = THEMES[settings.theme];
   return (
     <div class="reader" ref={shell} data-theme-reader={settings.theme}>
+      {rendering && <Loading locale={locale} name={file.fileName} label={locale === 'tr' ? 'Sayfa hazırlanıyor…' : 'Preparing page…'} cancel={() => { setRendering(false); setBook(null); setFile(null); }} />}
       <div class="reader__top">
         <FileCard
           locale={locale}

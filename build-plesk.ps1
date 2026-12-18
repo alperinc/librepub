@@ -10,6 +10,8 @@ try {
     if ($LASTEXITCODE) { throw 'Core build failed' }
     npm.cmd run build -w @librepub/web
     if ($LASTEXITCODE) { throw 'Web build failed' }
+    node scripts/plesk-startup.mjs
+    if ($LASTEXITCODE) { throw 'Static startup script generation failed' }
     Copy-Item -LiteralPath deploy/iis/web.config -Destination apps/web/dist/
     foreach ($file in 'index.html','web.config','ocr/worker.min.js','ocr/tesseract-core-lstm.wasm.js','ocr/tesseract-core-simd-lstm.wasm.js','ocr/tur.traineddata.gz','ocr/eng.traineddata.gz') {
         if (!(Test-Path -LiteralPath "apps/web/dist/$file" -PathType Leaf)) { throw "Missing $file" }

@@ -143,13 +143,13 @@ export function renderNotes(notes: Note[], ctx: XhtmlRenderContext, heading: str
   return `    <section class="notes" epub:type="footnotes" role="doc-endnotes" aria-label="${esc(heading)}">\n      <h2 class="notes-heading">${esc(heading)}</h2>\n${items}\n    </section>`;
 }
 
-export function xhtmlDocument(opts: { title: string; lang: string; css: string[]; body: string; bodyClass?: string; epubType?: string; dir?: string }): string {
+export function xhtmlDocument(opts: { viewport?: { width: number; height: number }; title: string; lang: string; css: string[]; body: string; bodyClass?: string; epubType?: string; dir?: string }): string {
   const links = opts.css.map((h) => `    <link rel="stylesheet" type="text/css" href="${esc(h)}"/>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${esc(opts.lang)}" xml:lang="${esc(opts.lang)}"${opts.dir ? ` dir="${esc(opts.dir)}"` : ''}>
   <head>
-    <meta charset="UTF-8"/>
+    <meta charset="UTF-8"/>${opts.viewport ? `\n    <meta name="viewport" content="width=${opts.viewport.width}, height=${opts.viewport.height}"/>` : ''}
     <title>${esc(opts.title)}</title>
 ${links}
   </head>

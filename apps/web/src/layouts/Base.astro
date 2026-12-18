@@ -2,7 +2,6 @@
 import '../styles/global.css';
 import { LOCALES, localePath, useT, type Locale } from '../i18n/ui';
 import { NAV } from '../i18n/tools';
-import Logo from '../components/Logo.astro';
 
 interface Props {
   locale: Locale;
@@ -63,7 +62,6 @@ const current = slug;
     <header class="masthead">
       <div class="wrap masthead__bar">
         <a class="brand" href={localePath(locale)} aria-label="LibrePub">
-          <Logo />
           <span lang="en">Libr<b>ePub</b></span>
         </a>
         <button class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu>
@@ -71,7 +69,8 @@ const current = slug;
           <span>{t('nav.menu')}</span>
         </button>
         <nav class="nav" id="site-nav" aria-label={t('nav.menu')}>
-          {NAV.map((n) => <a href={localePath(locale, n.slug)} aria-current={current === n.slug ? 'page' : undefined}>{t(n.key)}</a>)}
+          {NAV.filter(n => ['convert','epub-validator','epub-repair','epub-editor','epub-reader'].includes(n.slug)).map((n) => <a href={localePath(locale, n.slug)} aria-current={current === n.slug ? 'page' : undefined}>{t(n.key)}</a>)}
+          <a href={localePath(locale) + "#tools"}>{locale === 'tr' ? 'Tüm araçlar' : 'All tools'} <span aria-hidden="true">↓</span></a>
         </nav>
         <div class="masthead__tools">
           <a class="icon-btn" href={localePath(other, slug)} hreflang={other} lang={other}>{t('lang.switch')}</a>
@@ -111,6 +110,10 @@ const current = slug;
       });
       const btn = document.querySelector<HTMLButtonElement>('[data-menu]');
       const nav = document.getElementById('site-nav');
+      nav?.addEventListener('click', () => {
+        btn?.setAttribute('aria-expanded', 'false');
+        nav.setAttribute('data-open', 'false');
+      });
       btn?.addEventListener('click', () => {
         const open = btn.getAttribute('aria-expanded') !== 'true';
         btn.setAttribute('aria-expanded', String(open));

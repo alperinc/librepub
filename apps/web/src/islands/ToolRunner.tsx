@@ -12,7 +12,7 @@ import { decideWhere, type Where } from '../engine/where';
 import type { DetectResult } from '../engine/protocol';
 import { download, openIn, type LoadedFile } from '../lib/files';
 import { normaliseStage, stagesFor, startJob, type JobOutcome, type JobSpec } from '../lib/jobs';
-import { DropZone, ErrorNotice, FileCard, LanguageSelect, Progress, Segmented, WhereBadge, type StageState } from './ui';
+import { Loading, DropZone, ErrorNotice, FileCard, LanguageSelect, Progress, Segmented, WhereBadge, type StageState } from './ui';
 import { ConvertView, OptimizeView, RepairView, ValidationView } from './reports';
 
 const TARGET_LABELS: Record<string, string> = {
@@ -59,6 +59,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
   const [target, setTarget] = useState(config.target ?? '');
   const [language, setLanguage] = useState('');
   const [restore, setRestore] = useState(false);
+  const [novel, setNovel] = useState(true);
   const [ocr, setOcr] = useState(!!config.ocr);
   const [pageSize, setPageSize] = useState<PageSizeName>('A5');
   const [password, setPassword] = useState('');
@@ -82,6 +83,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
     setChoice(null);
     setApprove([]);
     setPassword('');
+    setOcr(!!config.ocr);
   }
 
   async function onFiles([f]: LoadedFile[]) {
@@ -91,7 +93,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
     setChoice(null);
     setPhase({ name: 'detecting' });
     try {
-      const d = await runEngine<DetectResult>({ op: 'detect', bytes: f.bytes, fileName: f.fileName }).promise;
+      const d = await runEngine<DetectResult>({ op: 'detect', repair: config.op === 'repair', bytes: f.bytes, fileName: f.fileName }).promise;
       setDet(d);
       if (!config.target) setTarget((cur) => (cur && d.targets.includes(cur) ? cur : (d.targets.find((x) => x !== d.detected.format) ?? '')));
       setPhase({ name: 'ready' });
@@ -120,6 +122,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
     [file, det, health, wantsOcr, config.op],
   );
   const where: Where | null = decision ? (choice && decision.choice.includes(choice) ? choice : decision.where) : null;
+  const showNovel = where === 'browser' && isPdf && (target === 'epub' || target === 'kepub') && (det?.pdf?.kind !== 'scanned' || wantsOcr);
 
   function spec(): JobSpec {
     switch (config.op) {
@@ -130,7 +133,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
       case 'optimize':
         return { op: 'optimize', args: { profile, ...risky } };
       case 'convert':
-        return { op: 'convert', args: { to: target, language: language || undefined, restore: restore || undefined, ocr: wantsOcr || undefined, pageSize: target === 'pdf' ? pageSize : undefined, password: password || undefined } };
+        return { op: 'convert', args: { to: target, language: language || undefined, restore: restore || undefined, novel: showNovel ? novel : undefined, ocr: wantsOcr || undefined, pageSize: target === 'pdf' ? pageSize : undefined, password: password || undefined } };
     }
   }
 
@@ -170,11 +173,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
         {det?.epub?.drm.protected && <div class="notice notice--danger">{t('val.drm', { scheme: det.epub.drm.scheme ?? 'DRM' })}</div>}
       </div>
 
-      {phase.name === 'detecting' && (
-        <div class="panel">
-          <Progress locale={locale} started={Date.now()} stages={[{ key: 'detecting', label: t('stage.detecting'), state: 'active' }]} />
-        </div>
-      )}
+      {phase.name === 'detecting' && <Loading locale={locale} name={file.fileName} label={t('stage.detecting')} />}
 
       {det && accepted && (phase.name === 'ready' || phase.name === 'error') && (
         <div class="panel">
@@ -196,7 +195,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
       )}
 
       {phase.name === 'running' && where && (
-        <div class="panel">
+        <Loading locale={locale} name={file.fileName} label={t('run.running')}>
           <WhereBadge locale={locale} where={where} ttlMs={health?.limits.resultTtlMs} />
           <div style="margin-top:1rem">
             <Progress
@@ -211,7 +210,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
               onCancel={() => job.current?.cancel()}
             />
           </div>
-        </div>
+        </Loading>
       )}
 
       {phase.name === 'done' && renderResult(phase.outcome)}
@@ -286,24 +285,46 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
             <div style="grid-column:1/-1">
               {isPdf && det.pdf && (
                 <p class="hint">
-                  {locale === 'tr'
-                    ? `${det.pdf.pages} sayfa · ${det.pdf.kind === 'digital' ? 'dijital metin' : det.pdf.kind === 'scanned' ? 'taranmış' : det.pdf.kind === 'mixed' ? 'karışık' : det.pdf.kind}${det.pdf.pagesNeedingOcr.length ? ` · İlk 40 sayfada OCR gereken: ${det.pdf.pagesNeedingOcr.length}` : ''}`
-                    : `${det.pdf.pages} pages · ${det.pdf.kind}${det.pdf.pagesNeedingOcr.length ? ` · scans in first 40 pages: ${det.pdf.pagesNeedingOcr.length}` : ''}`}
+                  {det.pdf.pages} {locale === 'tr' ? 'sayfa' : 'pages'}
+                  {det.pdf.pagesNeedingOcr.length > 0 && (locale === 'tr'
+                    ? ' · Taranmış sayfalar bulundu' : ' · Scanned pages detected')}
                 </p>
               )}
-              {isPdf && (
+              {showNovel && (
                 <label class="check">
-                  <input type="checkbox" checked={ocr} onChange={(e) => { setOcr((e.target as HTMLInputElement).checked); if (STATIC && !['tr','en'].includes(language)) setLanguage(''); }} />
-                  <span>
-                    {t('opt.ocr')}
-                    <span class="hint" style="display:block">{t('opt.ocrNote')}</span>
+                  <input type="checkbox" checked={novel} onChange={e => setNovel(e.currentTarget.checked)} />
+                  <span>{locale === 'tr' ? 'Roman düzeni' : 'Novel layout'}
+                    <span class="hint" style="display:block">{locale === 'tr'
+                      ? 'Bölüm başlıklarını ve diyalogları ayırır. Girintili italik alıntıları ve şiir dizelerini tanımaya çalışır.'
+                      : 'Separates chapter headings and dialogue. Looks for indented italic quotations and verse.'}</span>
                   </span>
                 </label>
               )}
-              {isPdf && !ocr && det.pdf && det.pdf.pagesNeedingOcr.length > 0 && (
-                <div class="notice notice--warn">
-                  {locale === 'tr' ? 'Bu PDF’in bazı sayfaları taranmış görünüyor; OCR olmadan bu sayfaların metni çıkmaz.' : 'Some pages of this PDF look scanned; without OCR their text cannot be extracted.'}
-                </div>
+              {isPdf && target === 'epub' && det.pdf?.kind === 'scanned' ? (
+                <>
+                  <Segmented
+                    label={locale === 'tr' ? 'Taranmış PDF' : 'Scanned PDF'}
+                    value={ocr ? 'text' : 'pages'}
+                    options={[
+                      { value: 'pages', label: locale === 'tr' ? 'Sayfaları koru' : 'Keep page images' },
+                      { value: 'text', label: locale === 'tr' ? 'Metne çevir (OCR)' : 'Extract text (OCR)' },
+                    ]}
+                    onChange={v => {
+                      setOcr(v === 'text');
+                      if (STATIC && !['tr','en'].includes(language)) setLanguage('');
+                    }}
+                  />
+                  <p class={ocr ? 'notice notice--warn' : 'hint'}>
+                    {ocr
+                      ? (locale === 'tr' ? 'OCR, çizimlerin yerine tanınan metni koyar. Manga için “Sayfaları koru” seçin.' : 'OCR replaces artwork with recognized text. For comics, choose “Keep page images”.')
+                      : (locale === 'tr' ? 'Manga ve çizgi roman için. Tamamen taranmış kitaplarda her sayfa ayrı açılır.' : 'For comics and manga. Fully scanned books open one page at a time.')}
+                  </p>
+                </>
+              ) : isPdf && (
+                <label class="check">
+                  <input type="checkbox" checked={ocr} onChange={(e) => { setOcr((e.target as HTMLInputElement).checked); if (STATIC && !['tr','en'].includes(language)) setLanguage(''); }} />
+                  <span>{t('opt.ocr')}<span class="hint" style="display:block">{t('opt.ocrNote')}</span></span>
+                </label>
               )}
               {TEXT_SOURCES.includes(det.detected.format) && (
                 <label class="check">

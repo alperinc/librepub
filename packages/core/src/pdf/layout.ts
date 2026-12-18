@@ -245,8 +245,8 @@ export function isPageNumber(text: string): boolean {
  * repeats (digits ignored) on several pages, plus lone page numbers there.
  * Returns a predicate over segments.
  */
-export function detectMargins(pages: { page: PageContent; segs: Segment[] }[], band = 0.09): (s: Segment) => boolean {
-  const key = (s: Segment) => `${s.text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim()}|${Math.round(s.size)}`;
+export function detectMargins(pages: { page: PageContent; segs: Segment[] }[], band = 0.09, novel = false): (s: Segment) => boolean {
+  const key = (s: Segment) => novel && chapterLabel(s.text) ? 'chapter|' + s.text : `${s.text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim()}|${Math.round(s.size)}`;
   const counts = new Map<string, Set<number>>();
   const inBand = (s: Segment, h: number) => s.top < h * band || s.bottom > h * (1 - band);
   for (const { page, segs } of pages)
@@ -295,7 +295,14 @@ export function flowStats(segs: Segment[]): FlowStats {
   return { bodySize, lineGap, headingSizes };
 }
 
+// Prefer explicit labels over guesses based on capitals alone.
+const CHAPTER_LABEL = /^(?:(?:bölüm|kisim|kitap|chapter|part|book)\s+(?:\d{1,3}|[ivxlcdm]{1,8}|bir|iki|üç|dört|beş|alti|yedi|sekiz|dokuz|on|one|two|three)|(?:\d{1,3}\.|birinci|ikinci|üçüncü|dördüncü|beşinci|altinci|yedinci|sekizinci|dokuzuncu|onuncu)\s+(?:bölüm|kisim)|giriş|önsöz|sonsöz|prologue|epilogue)(?:\s*[:–—-]\s*[^.!?]{1,60})?$/u;
+function chapterLabel(text: string): boolean {
+  return CHAPTER_LABEL.test(text.normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g, 'i'));
+}
+
 export interface ParagraphOptions {
+  novel?: boolean;
   dehyphenate?: boolean;
   /** Treat bold, short, isolated body-size lines as headings. */
   boldHeadings?: boolean;
@@ -407,7 +414,8 @@ export function segmentsToBlocks(segs: Segment[], stats: FlowStats, colEdges: (s
     return 0;
   };
 
-  for (const s of segs) {
+  for (let index = 0; index < segs.length; index++) {
+    const s = segs[index];
     if (s.kind === 'image' && s.image) {
       flushPara();
       flushHeading();
@@ -417,7 +425,50 @@ export function segmentsToBlocks(segs: Segment[], stats: FlowStats, colEdges: (s
     }
     const sameFlow = prev && prev.kind === 'text' && prev.page === s.page && prev.col === s.col;
     const gap = sameFlow && prev ? s.y - prev.y : Infinity;
-    let level = levelFor(s);
+    const next = segs[index + 1];
+    const isolated = !sameFlow || gap > stats.lineGap * 1.45;
+    const novelHeading = o.novel && isolated && s.text.length < 100 && chapterLabel(s.text) &&
+      (!next || next.page !== s.page || next.y - s.y > stats.lineGap * 1.3 || s.bold);
+    let level = novelHeading ? 1 : levelFor(s);
+
+    // Isolated inset italic passages. Require surrounding whitespace so inline
+    // emphasis and ordinary first-line indents cannot swallow following prose.
+    if (o.novel && isolated && !level && s.italic) {
+      const { left, right } = colEdges(s);
+      const inset = s.x0 - left;
+      if (inset >= stats.bodySize * 1.5 && inset < (right - left) * 0.35) {
+        let end = index;
+        while (end < segs.length) {
+          const line = segs[end];
+          if (line.kind !== 'text' || !line.italic || line.page !== s.page || line.col !== s.col ||
+              Math.abs(line.x0 - s.x0) > stats.bodySize || line.x1 > right - stats.bodySize ||
+              (end > index && line.y - segs[end - 1].y > stats.lineGap * 1.45)) break;
+          end++;
+        }
+        const after = segs[end];
+        if (end - index >= 2 && (!after || after.page !== s.page || after.y - segs[end - 1].y > stats.lineGap * 1.45)) {
+          flushPara();
+          flushHeading();
+          const lines = segs.slice(index, end);
+          const verse = lines.length >= 3 && lines.every(l => l.x1 - l.x0 < (right - left) * 0.6);
+          if (verse) {
+            const c: Inline[] = [];
+            for (const line of lines) {
+              if (c.length) c.push({ t: 'br' });
+              c.push(...piecesToInlines(segmentPieces(line, stats.bodySize, true, o.noteLookup)));
+            }
+            blocks.push({ t: 'div', role: 'poem', c: [{ t: 'p', c }] });
+          } else {
+            const quote = segmentsToBlocks(lines, stats, columnEdges(lines), { ...o, novel: false, boldHeadings: false });
+            blocks.push({ t: 'quote', c: quote.blocks });
+            dehyphenated += quote.dehyphenated;
+          }
+          index = end - 1;
+          prev = null;
+          continue;
+        }
+      }
+    }
     if (!level && o.boldHeadings && s.bold && s.text.length < 90 && !TERMINAL.test(s.text) && Math.abs(s.size - stats.bodySize) < 0.6) {
       // Bold body-size line standing on its own: extra space before it.
       const spaced = !sameFlow || gap > stats.lineGap * 1.5;
@@ -446,7 +497,9 @@ export function segmentsToBlocks(segs: Segment[], stats: FlowStats, colEdges: (s
     if (para && prev) {
       const prevEdges = colEdges(prev);
       const prevShort = prevEdges.right - prev.x1 > (prevEdges.right - prevEdges.left) * 0.15;
-      if (sameFlow && gap > stats.lineGap * 1.45) start = true;
+      if (o.novel && /^[—–]\s*\p{L}/u.test(s.text)) start = true;
+      else if (o.novel && indent > s.size * 0.6 && indent < width * 0.3 && TERMINAL.test(prev.text)) start = true;
+      else if (sameFlow && gap > stats.lineGap * 1.45) start = true;
       else if (indent > s.size * 0.6 && indent < width * 0.3 && prev.x0 - prevEdges.left < s.size * 0.6) start = true;
       else if (prevShort && TERMINAL.test(prev.text)) start = true;
       else if (centered || paraAlign === 'center') start = true;

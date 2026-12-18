@@ -11,7 +11,7 @@ import { runEngine, type EngineError, type RunHandle } from '../engine/client';
 import { STATIC, runOnServer, serverHealth, type ServerHealth } from '../engine/server';
 import type { DetectResult, WorkerResult } from '../engine/protocol';
 import { download, openIn, type LoadedFile } from '../lib/files';
-import { DropZone, ErrorNotice, FileCard, LanguageSelect, Progress, WhereBadge } from './ui';
+import { DropZone, ErrorNotice, FileCard, LanguageSelect, Loading, Progress, WhereBadge } from './ui';
 
 const TR_RULES: Record<string, string> = {
   'unicode-nfc': 'Ayrışmış karakterleri birleştir (Unicode NFC)',
@@ -245,9 +245,9 @@ export default function RestoreTool(props: { locale: Locale }) {
       )}
 
       {busy && (
-        <div class="panel">
+        <Loading locale={locale} label={busy.label}>
           <Progress locale={locale} started={busy.started} stages={[{ key: 'x', label: busy.label, state: 'active' }]} onCancel={aiHandle ? () => aiHandle.cancel() : undefined} />
-        </div>
+        </Loading>
       )}
 
       {report && !busy && (

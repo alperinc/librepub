@@ -1,48 +1,91 @@
 /** Small shared interface pieces used by the islands. */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { formatBytes, useT, type Locale, type UiKey } from '../i18n/ui';
 import { readFile, takeHandOff, wantsHandOff, type LoadedFile } from '../lib/files';
 import type { Where } from '../engine/where';
 
+/** Top layer avoids clipping by the landing page and traps focus during work. */
+export function Loading(props: { label: string; name?: string; children?: ComponentChildren; cancel?: () => void; locale: Locale }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const t = useT(props.locale);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog class="lp-loading" ref={ref} aria-label={props.label}
+      onCancel={e => { e.preventDefault(); props.cancel?.(); }}>
+      <strong role="status">{props.label}</strong>
+      {props.name && <div class="hint" dir="auto">{props.name}</div>}
+      {props.children || <div class="lp-track" role="progressbar" aria-label={props.label} />}
+      {props.cancel && <button type="button" class="btn btn--ghost btn--small" onClick={props.cancel}>{t('run.cancel')}</button>}
+    </dialog>
+  );
+}
+
 export function DropZone(props: {
+  landing?: boolean;
   locale: Locale;
-  onFiles: (files: LoadedFile[]) => void;
+  onFiles: (files: LoadedFile[]) => void | Promise<void>;
   multiple?: boolean;
   accept?: string;
   title?: string;
   compact?: boolean;
 }) {
   const t = useT(props.locale);
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => { setReady(true); }, []);
   const [over, setOver] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failure, setFailure] = useState('');
+  const tr = props.locale === 'tr';
   const input = useRef<HTMLInputElement>(null);
 
   // A file handed over from another tool opens straight away.
   useEffect(() => {
-    if (!wantsHandOff()) return;
-    void takeHandOff().then((f) => {
-      if (f) props.onFiles([f]);
+    if (!wantsHandOff()) {
+      if (input.current?.files?.length) void take(input.current.files);
+      return;
+    }
+    setBusy('');
+    void takeHandOff().then(async f => {
       history.replaceState(null, '', location.pathname);
-    });
+      if (!f) setFailure(tr ? 'Dosya aktarılamadı. Buradan tekrar seçin.' : 'Could not transfer the file. Select it again here.');
+      else await props.onFiles([f]);
+    }).catch(() => setFailure(tr ? 'Kitap açılamadı.' : 'Unable to open book.')).finally(() => setBusy(null));
   }, []);
 
   async function take(list: FileList | null) {
-    if (!list?.length) return;
-    setBusy(true);
+    if (!list?.length || busy !== null) return;
+    setFailure('');
+    setBusy(list.length > 1 && props.multiple ? String(list.length) : list[0].name);
     try {
       const files = await Promise.all(Array.from(list).slice(0, props.multiple ? 500 : 1).map(readFile));
-      props.onFiles(files);
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      await props.onFiles(files);
+    } catch {
+      setFailure(tr ? 'Dosya okunamadı. Dosyayı cihazınıza kaydedip tekrar seçin.' : 'Could not read the file. Save it locally and try again.');
     } finally {
-      setBusy(false);
+      setBusy(null);
       if (input.current) input.current.value = '';
     }
   }
 
-  return (
+  return (<>
+    {!ready && <div class="lp-start" role="status">
+      {tr ? 'Dosya seçici hazırlanıyor… ' : 'Preparing file picker… '}
+      <span>{tr ? 'Başlamadıysa ' : 'Still waiting? '}
+        <a href="?retry=1">{tr ? 'Yeniden dene' : 'Try again'}</a>
+      </span>
+    </div>}
+    {busy !== null && <Loading locale={props.locale} label={t('drop.reading')} name={busy} />}
+    {failure && <p class="notice notice--danger" role="alert">{failure}</p>}
     <div
-      class="drop"
+      class={props.landing ? "drop book-drop" : "drop"}
       data-over={over}
+      hidden={!ready}
       style={props.compact ? 'min-height:160px' : undefined}
       onDragOver={(e) => {
         e.preventDefault();
@@ -55,10 +98,29 @@ export function DropZone(props: {
         void take(e.dataTransfer?.files ?? null);
       }}
     >
-      <span class="drop__corner" data-c="tl" aria-hidden="true" />
-      <span class="drop__corner" data-c="tr" aria-hidden="true" />
-      <span class="drop__corner" data-c="bl" aria-hidden="true" />
-      <span class="drop__corner" data-c="br" aria-hidden="true" />
+      {!props.landing && <>
+        <span class="drop__corner" data-c="tl" aria-hidden="true" />
+        <span class="drop__corner" data-c="tr" aria-hidden="true" />
+        <span class="drop__corner" data-c="bl" aria-hidden="true" />
+        <span class="drop__corner" data-c="br" aria-hidden="true" />
+      </>}
+      {props.landing ? <>
+        <div class="book-row">
+          <span class="book-files" aria-hidden="true">
+            <i>PDF</i><i>TXT</i><i>EPUB</i>
+          </span>
+          <div class="book-instruction">
+            <strong role="status">
+              {busy ? t('drop.reading') : props.locale === 'tr'
+                ? (over ? 'Buraya bırak' : 'Kitabını sürükleyip bırak')
+                : (over ? 'Drop here' : 'Drag and drop your book')}
+            </strong>
+            {props.locale === 'tr' ? 'veya ' : 'or '}
+            <span class="book-pick">{props.locale === 'tr' ? 'dosya seç' : 'choose a file'}</span>
+          </div>
+        </div>
+        <span class="book-formats">EPUB · PDF · KEPUB · AZW3 · MOBI · DOCX · HTML · MD · TXT</span>
+      </> : (
       <div>
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
           <path d="M8 10v28c5.5-1.6 10.8-1 16 2V12c-5.2-3-10.5-3.6-16-2Z" />
@@ -69,8 +131,10 @@ export function DropZone(props: {
         <p class="drop__hint">{props.multiple ? t('drop.hintMany') : t('drop.hint')}</p>
         <span class="btn btn--ghost" aria-hidden="true">{props.multiple ? t('drop.chooseMany') : t('drop.choose')}</span>
       </div>
+      )}
       <input
         ref={input}
+        disabled={!ready}
         type="file"
         multiple={props.multiple}
         accept={props.accept}
@@ -78,7 +142,7 @@ export function DropZone(props: {
         onChange={(e) => void take((e.target as HTMLInputElement).files)}
       />
     </div>
-  );
+  </>);
 }
 
 export function FileCard(props: { locale: Locale; file: LoadedFile; label?: string; onReset?: () => void; children?: ComponentChildren }) {

@@ -18,6 +18,7 @@ export interface DetectResult {
 }
 
 export interface ConvertArgs {
+  novel?: boolean;
   ocr?: boolean;
   to: string;
   fileName: string;
@@ -44,7 +45,8 @@ export interface MetadataRead {
 }
 
 export type Request =
-  | { op: 'detect'; bytes: Uint8Array; fileName: string }
+  | { op: 'readerFiles'; bytes: Uint8Array }
+  | { op: 'detect'; preview?: boolean; repair?: boolean; bytes: Uint8Array; fileName: string }
   | { op: 'validate'; bytes: Uint8Array }
   | { op: 'repair'; bytes: Uint8Array; fileName: string; args: RepairArgs }
   | { op: 'optimize'; bytes: Uint8Array; fileName: string; args: OptimizeArgs }

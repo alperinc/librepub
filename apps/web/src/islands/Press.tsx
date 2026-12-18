@@ -3,7 +3,7 @@
  * the tool that really performs that conversion. Pairs with a dedicated page
  * go there; every other pair opens the general converter with ?to= preset.
  */
-import { useState } from 'preact/hooks';
+import { useState, useLayoutEffect } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { localePath, useT, type Locale } from '../i18n/ui';
 
@@ -67,6 +67,8 @@ function Arrow() {
 
 export default function Press(props: { locale: Locale; children?: ComponentChildren }) {
   const t = useT(props.locale);
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => { setReady(true); }, []);
   const [from, setFrom] = useState<PressFormat>('pdf');
   const [to, setTo] = useState<PressFormat>('epub');
 
@@ -102,7 +104,7 @@ export default function Press(props: { locale: Locale; children?: ComponentChild
         <fieldset class="picker__row">
           <legend>{t('press.source')}</legend>
           {PRESS_FORMATS.map((f) => (
-            <button type="button" aria-pressed={f === from} onClick={() => pickFrom(f)}>
+            <button type="button" disabled={!ready} aria-pressed={f === from} onClick={() => pickFrom(f)}>
               {SHORT[f]}
             </button>
           ))}
@@ -110,12 +112,12 @@ export default function Press(props: { locale: Locale; children?: ComponentChild
         <fieldset class="picker__row">
           <legend>{t('press.target')}</legend>
           {PRESS_FORMATS.map((f) => (
-            <button type="button" aria-pressed={f === to} disabled={f === from} onClick={() => setTo(f)}>
+            <button type="button" aria-pressed={f === to} disabled={!ready || f === from} onClick={() => setTo(f)}>
               {SHORT[f]}
             </button>
           ))}
         </fieldset>
-        <p class="picker__go">{t('press.or')}</p>
+
         </div>
       </div>
       <div class="press__side">

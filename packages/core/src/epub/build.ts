@@ -113,7 +113,8 @@ export function buildEpub(book: BookDoc, options: BuildOptions = {}): Container 
     container.set(p, r.data);
     manifestRes.push({ id: toNcName(`res-${r.id}`), path: p, mediaType: r.mediaType, props: book.cover === r.id ? 'cover-image' : undefined });
   }
-  container.set(cssPath, DEFAULT_BOOK_CSS + (book.extraCss ? `\n/* Book-specific styles */\n${book.extraCss}\n` : ''));
+  const pageCss = 'html,body,section,figure{width:100%;height:100%;padding:0;margin:0}img{display:block;width:100%;height:100%;object-fit:contain}';
+  container.set(cssPath, (book.fixedImagePages ? pageCss : DEFAULT_BOOK_CSS) + (book.extraCss ? `\n/* Book-specific styles */\n${book.extraCss}\n` : ''));
 
   // Chapter files and anchor map (anchor id → chapter path) for cross-chapter links.
   const chapters = book.chapters.filter((c) => c.blocks.length > 0 || c.notes.length > 0);
@@ -132,7 +133,7 @@ export function buildEpub(book: BookDoc, options: BuildOptions = {}): Container 
   // Cover page.
   let coverPagePath: string | undefined;
   const coverRes = book.cover ? book.resources.find((r) => r.id === book.cover) : undefined;
-  if (coverRes) {
+  if (coverRes && !book.fixedImagePages) {
     coverPagePath = `${root}/text/000-cover.xhtml`;
     const imgHref = encodeHref(relative(coverPagePath, resPath.get(coverRes.id)!));
     const info = imageInfo(coverRes.data);
@@ -163,8 +164,17 @@ export function buildEpub(book: BookDoc, options: BuildOptions = {}): Container 
   const xhtmlPages: { id: string; path: string; props?: string; linear: boolean }[] = [];
   if (coverPagePath) xhtmlPages.push({ id: 'cover-page', path: coverPagePath, props: 'svg', linear: true });
 
+  const resourcesById = new Map(book.resources.map(r => [r.id, r]));
   for (const ch of chapters) {
     const p = chapterPath.get(ch)!;
+    let viewport: { width: number; height: number } | undefined;
+    if (book.fixedImagePages) {
+      const block = ch.blocks[0];
+      const resource = block?.t === 'figure' && resourcesById.get(block.src);
+      const size = resource ? imageInfo(resource.data) : null;
+      if (!size?.width || !size.height) throw new Error('Invalid page image: ' + ch.title);
+      viewport = { width: size.width, height: size.height };
+    }
     const ctx: XhtmlRenderContext = {
       resource: (id) => {
         const rp = resPath.get(id);
@@ -185,7 +195,7 @@ export function buildEpub(book: BookDoc, options: BuildOptions = {}): Container 
     const body = `    <section id="${esc(toNcName(ch.id))}" epub:type="${esc(ch.type ?? 'chapter')}" role="${ch.type === 'chapter' || !ch.type ? 'doc-chapter' : 'region'}"${ch.type && ch.type !== 'chapter' ? ` aria-label="${esc(ch.title)}"` : ''}>\n${renderBlocks(ch.blocks, ctx, '      ')}\n    </section>${ch.notes.length ? '\n' + renderNotes(ch.notes, ctx, notesHeading) : ''}`;
     container.set(
       p,
-      xhtmlDocument({ title: ch.title || book.meta.title, lang, css: [encodeHref(relative(p, cssPath))], body, dir: options.dir }),
+      xhtmlDocument({ viewport, title: ch.title || book.meta.title, lang, css: [encodeHref(relative(p, cssPath))], body, dir: options.dir }),
     );
     const hasSvg = /<svg[\s>]/.test(body);
     xhtmlPages.push({ id: toNcName(`ch-${ch.id}`), path: p, props: hasSvg ? 'svg' : undefined, linear: ch.linear !== false });
@@ -210,6 +220,7 @@ export function buildEpub(book: BookDoc, options: BuildOptions = {}): Container 
 
   const firstBody = chapters.find((c) => c.linear !== false && (c.type ?? 'chapter') !== 'frontmatter');
   const landmarks: Landmark[] = [];
+  if (book.fixedImagePages && coverRes && chapters.length) coverPagePath = chapterPath.get(chapters[0]);
   if (coverPagePath) landmarks.push({ type: 'cover', label: L.cover, href: coverPagePath });
   // No "toc" landmark: the navigation document is not in the spine, and links
   // to non-spine documents are invalid (EPUBCheck RSC-011).
@@ -283,14 +294,17 @@ function buildOpf(o: {
   md.push(`    <meta property="dcterms:modified">${w3cDateTime(o.modified)}</meta>`);
   // Accessibility metadata (EPUB Accessibility 1.1 discovery properties).
   const hasImages = o.manifestRes.some((r) => r.mediaType.startsWith('image/'));
-  md.push(`    <meta property="schema:accessMode">textual</meta>`);
+  if (book.fixedImagePages) {
+    md.push('    <meta property="rendition:layout">pre-paginated</meta>');
+    md.push('    <meta property="rendition:spread">none</meta>');
+  } else md.push('    <meta property="schema:accessMode">textual</meta>');
   if (hasImages) md.push(`    <meta property="schema:accessMode">visual</meta>`);
-  md.push(`    <meta property="schema:accessModeSufficient">textual</meta>`);
+  md.push(`    <meta property="schema:accessModeSufficient">${book.fixedImagePages ? 'visual' : 'textual'}</meta>`);
   md.push(`    <meta property="schema:accessibilityFeature">structuralNavigation</meta>`);
   md.push(`    <meta property="schema:accessibilityFeature">tableOfContents</meta>`);
   md.push(`    <meta property="schema:accessibilityFeature">readingOrder</meta>`);
   md.push(`    <meta property="schema:accessibilityHazard">none</meta>`);
-  md.push(`    <meta property="schema:accessibilitySummary">Reflowable text with a navigable table of contents and structured headings.</meta>`);
+  md.push(`    <meta property="schema:accessibilitySummary">${book.fixedImagePages ? 'Scanned page images without a text layer.' : 'Reflowable text with a navigable table of contents and structured headings.'}</meta>`);
   const cover = o.manifestRes.find((r) => r.props === 'cover-image');
   if (cover) md.push(`    <meta name="cover" content="${esc(cover.id)}"/>`);
   if (o.generator !== '') md.push(`    <meta name="generator" content="${esc(o.generator ?? 'LibrePub')}"/>`);

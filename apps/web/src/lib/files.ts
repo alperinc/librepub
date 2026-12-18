@@ -35,49 +35,91 @@ function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    const timer = window.setTimeout(() => reject(new Error('Storage timeout')), 15000);
+    req.onblocked = () => reject(new Error('Storage blocked'));
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
+    req.onerror = () => { clearTimeout(timer); reject(req.error); };
   });
 }
 
-export async function handOff(file: LoadedFile): Promise<void> {
+async function transaction<T>(action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put({ bytes: file.bytes, fileName: file.fileName, at: Date.now() }, 'file');
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const request = action(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error ?? new Error('Transfer aborted'));
+    });
+  } finally {
+    db.close();
+  }
 }
 
-/** Take the handed-off file, if any (and if it is recent), and delete it. */
+// Blob storage avoids serializing a large typed array into a single IDB value.
+export async function handOff(file: LoadedFile): Promise<void> {
+  const blob = new Blob([file.bytes as BlobPart]);
+  await transaction(store => store.put({ blob, fileName: file.fileName, at: Date.now() }, 'file'));
+}
+
 export async function takeHandOff(): Promise<LoadedFile | null> {
-  if (typeof indexedDB === 'undefined') return null;
   try {
-    const db = await openDb();
-    const v = await new Promise<{ bytes: Uint8Array; fileName: string; at: number } | undefined>((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      const store = tx.objectStore(STORE);
-      const get = store.get('file');
-      get.onsuccess = () => {
-        store.delete('file');
-        resolve(get.result);
-      };
-      tx.onerror = () => reject(tx.error);
+    const v = await transaction(store => {
+      const request = store.get('file');
+      store.delete('file');
+      return request;
     });
-    db.close();
-    if (!v || Date.now() - v.at > 10 * 60_000) return null;
-    return { bytes: v.bytes, fileName: v.fileName, size: v.bytes.length };
+    if (!v || Date.now() - v.at > 600000) return null;
+    const bytes = v.blob ? new Uint8Array(await v.blob.arrayBuffer()) : v.bytes;
+    return { bytes, fileName: v.fileName, size: bytes.length };
   } catch {
     return null;
   }
 }
 
-/** Navigate to another tool with a file. */
 export async function openIn(file: LoadedFile, href: string): Promise<void> {
-  await handOff(file);
-  location.href = `${href}${href.includes('?') ? '&' : '?'}file=handoff`;
+  const tr = document.documentElement.lang.startsWith('tr');
+  const dialog = document.createElement('dialog');
+  dialog.className = 'lp-loading';
+  const status = document.createElement('strong');
+  status.setAttribute('role', 'status');
+  status.textContent = tr ? 'Kitap aktarılıyor…' : 'Transferring book…';
+  const title = document.createElement('span');
+  title.textContent = file.fileName;
+  const bar = document.createElement('div');
+  bar.className = 'lp-track';
+  dialog.append(status, title, bar);
+  dialog.setAttribute('aria-label', status.textContent);
+  document.body.append(dialog);
+  dialog.showModal();
+  const close = () => { dialog.close(); dialog.remove(); };
+  dialog.oncancel = e => e.preventDefault();
+  window.addEventListener('pagehide', close, { once: true });
+  let timeout = 0;
+  try {
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await Promise.race([handOff(file), new Promise<never>((_, reject) => {
+      timeout = window.setTimeout(() => reject(new Error('Storage timeout')), 30000);
+    })]);
+    location.href = href + (href.includes('?') ? '&' : '?') + 'file=handoff';
+  } catch {
+    status.textContent = tr ? 'Dosya aktarılamadı. Araçta tekrar seçin.' : 'Transfer failed. Select the file directly in the tool.';
+    bar.remove();
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = tr ? 'Aracı aç' : 'Open tool';
+    const back = document.createElement('button');
+    back.className = 'btn btn--ghost';
+    back.textContent = tr ? 'Geri dön' : 'Go back';
+    back.onclick = close;
+    dialog.oncancel = close;
+    dialog.append(link, back);
+    link.focus();
+  } finally { clearTimeout(timeout); }
 }
 
 export function wantsHandOff(): boolean {

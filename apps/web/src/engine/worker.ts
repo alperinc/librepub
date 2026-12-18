@@ -18,6 +18,7 @@ import {
   manifestById,
   modernizeEpub,
   openEpub,
+  readZip,
   optimizeEpub,
   planRepairs,
   repairEpub,
@@ -60,18 +61,30 @@ const isEpub = (f: string) => f === 'epub' || f === 'kepub';
 
 async function handle(req: Request, progress: (stage: string, done?: number, total?: number) => void): Promise<unknown> {
   switch (req.op) {
+    case 'readerFiles': {
+      const zip = readZip(req.bytes);
+      const files: [string, Uint8Array][] = [];
+      for (const entry of zip.entries) if (entry.data) files.push([entry.name, entry.data]);
+      return { files };
+    }
     case 'detect': {
       progress('detecting');
       const detected = detectFormat(req.bytes, req.fileName);
       const r: DetectResult = { detected, suggestions: suggestActions(detected), targets: detected.supported ? targetsFor(detected.format) : [] };
       if (isEpub(detected.format)) {
         try {
+          // A preview only needs the package and protection metadata.
+          if (req.preview) {
+            const b = openEpub(req.bytes, { filter: path => /^(?:META-INF\/)|\.opf$/i.test(path) });
+            r.epub = { title: b.metadata.title ?? '', version: b.version, drm: b.drm, pendingRisky: [] };
+            return r;
+          }
           const report = validateEpubBytes(req.bytes, { fast: true });
           const pendingRisky = planRepairs(report).filter((p) => p.risk === 'risky');
           // Safe repairs can uncover more problems (a chapter found once a path's
           // letter case is fixed): a safe dry run lists every repair that needs
           // approval before the user starts, not after.
-          if (!report.drm.protected && req.bytes.length <= 60 * 1024 * 1024) {
+          if (req.repair && !report.drm.protected && req.bytes.length <= 60 * 1024 * 1024) {
             const dry = repairEpub(req.bytes);
             for (const p of dry.pending) if (!pendingRisky.some((x) => x.id === p.id)) pendingRisky.push(p);
           }
@@ -129,7 +142,7 @@ async function handle(req: Request, progress: (stage: string, done?: number, tot
           fileName: a.fileName,
           language: a.language || undefined,
           restore: a.restore || undefined,
-          pdf: { ...pdfAssets(), password: a.password, ocr: local?.recognize, ocrDpi: 200,
+          pdf: { ...pdfAssets(), novel: a.novel, password: a.password, ocr: local?.recognize, ocrDpi: 200,
             onProgress: (d, t) => { pages = t; progress('converting', d, t); } },
           typeset: a.to === 'pdf' ? { fonts: await bookFonts(), pageSize: a.pageSize } : undefined,
         });
@@ -189,7 +202,10 @@ self.onmessage = async (e: MessageEvent<Incoming>) => {
   const post = (m: Outgoing, t: Transferable[] = []) => self.postMessage(m, t);
   try {
     const value = await handle(req, (stage, done, total) => post({ id, type: 'progress', stage, done, total }));
-    post({ id, type: 'result', value }, transferables(value));
+    const transfers = req.op === 'readerFiles'
+      ? Array.from(new Set((value as { files: [string, Uint8Array][] }).files.map(([, data]) => data.buffer as ArrayBuffer)))
+      : transferables(value);
+    post({ id, type: 'result', value }, transfers);
   } catch (err) {
     const { code, message } = errorCode(err);
     post({ id, type: 'error', code, message });

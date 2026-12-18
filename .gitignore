@@ -17,3 +17,6 @@ test-output/
 
 # Local tooling of the Claude desktop app (preview servers).
 /.claude/
+
+# Generated Plesk deployment archives
+/LibrePub-Plesk-OCR-*.zip

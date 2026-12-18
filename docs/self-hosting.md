@@ -1,7 +1,7 @@
 # Self-hosting LibrePub
 
 Most of LibrePub runs in the visitor's browser, so the studio is a static site.
-The server adds the things a browser cannot do well: OCR with Tesseract,
+The server adds the things a browser cannot do well: server-side OCR with native Tesseract,
 optional AI restoration, and very large files. It also serves the static
 site next to the API.
 
@@ -37,30 +37,27 @@ npm run serve          # studio + API at http://127.0.0.1:8080
 ```
 
 OCR needs the `tesseract` executable with the `tur` and `eng` models on `PATH`
-(or `LIBREPUB_TESSERACT=/path/to/tesseract`). Without it the studio still
+(or `LIBREPUB_TESSERACT=/path/to/tesseract`). Browser OCR on the static site does not require this executable. Without it the server still
 works: scanned pages are kept as images and the page says so.
 
 ## Static only
 
 `apps/web/dist` (after `npm run build`) can be hosted on any static host.
-Browser tools keep working; server jobs (OCR, AI restoration) are then
-unavailable, and the studio shows that instead of offering them. To use a
+Build the web app with PUBLIC_LIBREPUB_STATIC=1. Browser tools, including Turkish and English OCR via bundled Tesseract.js, work without an API. Optional AI restoration and other server jobs are unavailable. To use a
 server on another origin, build with `PUBLIC_LIBREPUB_API=https://api.example.org`
 and list the site in `LIBREPUB_CORS_ORIGINS` on the server.
 
 ## Windows / IIS (Plesk)
 
-Copy [`deploy/iis/web.config`](../deploy/iis/web.config) into `apps/web/dist` before
-uploading it as the site root. It gives IIS the same clean URLs (`/convert`
-serves `convert.html`), redirects, 404 page, MIME types, cache rules and
-security headers as the Node server. It needs the IIS URL Rewrite module,
-which Plesk installs.
+Run the following on the Windows build machine with Node.js 22+ installed.
 
-```bash
-SITE_URL=https://books.example.org npm run build -w @librepub/web
-cp deploy/iis/web.config apps/web/dist/
-# upload the contents of apps/web/dist to the site root
+```powershell
+npm ci
+$env:SITE_URL = "https://books.example.org"
+.\build-plesk.ps1
 ```
+
+The script builds the static site with browser OCR enabled, prepares startup scripts and includes the IIS configuration. Upload the generated ZIP contents to the document root. IIS requires URL Rewrite. See [Plesk instructions](../PLESK-TR.md).
 
 Behind Cloudflare in "Full (strict)" mode the origin needs a certificate
 Cloudflare trusts, for example a Cloudflare Origin CA certificate for the
@@ -96,3 +93,4 @@ on another origin, `PUBLIC_LIBREPUB_API`.
 AI restoration stays off unless a provider is configured, and even then each
 user must consent per job. Book content is never stored by the server beyond
 the job's lifetime and never used for training.
+

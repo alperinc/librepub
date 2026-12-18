@@ -1,140 +1,140 @@
 <div align="center">
 
-<img src="apps/web/public/og.png" alt="LibrePub — e-kitapları dönüştürün, doğrulayın, onarın, düzenleyin ve okuyun" width="760">
+<img src="apps/web/public/librepub-reader.webp" alt="LibrePub sarı e-kitap okuyucu" width="350">
 
 # LibrePub
 
-**Tarayıcınızda çalışan açık kaynak e-kitap stüdyosu.**
-EPUB, PDF, KEPUB, AZW3 ve daha fazlasını dönüştürün, doğrulayın, onarın, düzenleyin ve okuyun. Yükleme yok, hesap yok.
+**E-kitaplarınız için tek bir stüdyo.**
+
+Kitaplarınızı tarayıcınızda dönüştürün, düzenleyin, onarın, doğrulayın ve okuyun.
 
 [![MIT lisansı](https://img.shields.io/badge/lisans-MIT-ffd60a?style=flat-square&labelColor=0b0b0b)](LICENSE)
 [![GitHub yıldızları](https://img.shields.io/github/stars/alperinc/librepub?style=flat-square&labelColor=0b0b0b&color=ffd60a)](https://github.com/alperinc/librepub/stargazers)
-[![EPUBCheck](https://img.shields.io/badge/W3C%20EPUBCheck-ge%C3%A7iyor-ffd60a?style=flat-square&labelColor=0b0b0b)](scripts/epubcheck.mjs)
-[![İzleme yok](https://img.shields.io/badge/izleme-yok-ffd60a?style=flat-square&labelColor=0b0b0b)](SECURITY.md)
-[![Katkılara açık](https://img.shields.io/badge/PR-a%C3%A7%C4%B1k-ffd60a?style=flat-square&labelColor=0b0b0b)](CONTRIBUTING.md)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-ffd60a?style=flat-square&labelColor=0b0b0b&logo=typescript&logoColor=white)](tsconfig.base.json)
 
-**[▶ Canlı deneyin: librepub.peekdock.com](https://librepub.peekdock.com/tr)**
+**[LibrePub'ı canlı deneyin](https://librepub.peekdock.com/tr)** · [English](README.md)
 
-[Özellikler](#özellikler) · [Ekran görüntüleri](#ekran-görüntüleri) · [Hızlı başlangıç](#hızlı-başlangıç) · [Nasıl çalışır](#nasıl-çalışır) · [Katkı](#katkı) · [English](README.md)
+[Özellikler](#özellikler) · [PDF dönüştürme](#pdf-dönüştürme) · [Kurulum](#kurulum) · [Testler](#testler)
 
 </div>
 
-<br>
-
-![LibrePub ana sayfası: kaynak ve hedef biçimi seçin, kitabı bırakın](docs/images/home.png)
-
-## Neden LibrePub?
-
-- **Kitaplarınız cihazınızda kalır.** Dönüştürme, doğrulama, onarım, düzenleme ve okuma tarayıcınızın içinde, bir Web Worker'da çalışır. Siz bir sunucu işi (OCR, çok büyük dosyalar) seçmedikçe hiçbir şey yüklenmez ve sayfa işin nerede yapıldığını her zaman gösterir.
-- **Gerçek, denetlenmiş dönüşümler.** Üretilen EPUB'lar test düzeneğinde W3C EPUBCheck'ten geçer. Bugüne kadar EPUBCheck'in bulduğu her hata bir doğrulama denetimine, bir onarıma ve bir regresyon testine dönüştü.
-- **Sadece dönüştürmez, onarır.** Anlaşılır mesajlarla 120'den fazla denetim yapar. Güvenli düzeltmeleri kendisi uygular, riskli olanlar için onayınızı bekler.
-- **Beş araç yerine tek stüdyo.** Dönüştürücü, doğrulayıcı, onarım, optimizasyon, metin restorasyonu, editör, metadata editörü, okuyucu ve toplu işlem bir arada.
-- **Ücretsiz ve dürüst.** MIT lisanslı; reklam, izleme ve hesap yok. Yapay zekâ varsayılan olarak kapalıdır ve her işten önce onay ister. Kitaplarınız asla yapay zekâ eğitiminde kullanılmaz. DRM kaldırma yoktur.
+LibrePub ücretsiz, açık kaynaklı bir e-kitap stüdyosudur. Kitabınızı sürükleyin veya dosya seçin. Stüdyo biçimi algılar, kullanılabilir işlemleri gösterir ve ilgili aracı açar. Üyelik veya ücretli abonelik gerekmez.
 
 ## Özellikler
 
-| | |
+| Araç | Ne yapar? |
 |---|---|
-| 🔁 **Dönüştür** | EPUB, KEPUB, PDF, MOBI, AZW3, DOCX, HTML, Markdown ve TXT'yi EPUB 3, KEPUB, AZW3, MOBI, PDF, DOCX, HTML, Markdown ve TXT'ye dönüştürür. PDF → EPUB bölümleri, başlıkları, paragrafları, dipnotları ve görselleri yeniden kurar. EPUB → PDF gerçek bir dizgi motorudur: heceleme, sayfa başlıkları, sayfa numaraları ve içindekiler. |
-| 🔎 **Doğrula** | Paket, OPF, gezinme, XHTML, CSS, bağlantılar, görseller ve erişilebilirlik için 120'den fazla denetim. Dört önem düzeyi vardır, dosya ve satır gösterilir ve çoğu sorun için bir düzeltme sunulur. |
-| 🛠️ **Onar** | Güvenli düzeltmeler otomatik, riskli olanlar yalnızca siz inceledikten sonra uygulanır. EPUB 2'yi EPUB 3'e yükseltir. Orijinal dosyanızın üzerine asla yazılmaz. |
-| 🧹 **Optimize et** | Kayıpsız görsel sıkıştırma, CSS temizliği, kopyaların kaldırılması; Kobo, Kindle, Apple Books, Tolino ve PocketBook için cihaz profilleri. |
-| ✍️ **Metni onar** | Bozuk karakterleri, mojibake'yi, bölünmüş kelimeleri ve OCR hatalarını Türkçe profiliyle düzeltir. İsteğe bağlı yapay zekâ restorasyonu (OpenAI uyumlu, Qwen veya yerel Ollama) her iş için onayınızı ister. |
-| 🔤 **OCR** | Taranmış PDF'ler temizlenir (eğiklik düzeltme, gürültü giderme, kırpma) ve sunucuda Türkçe ile İngilizce için ayarlanmış Tesseract ile tanınır. |
-| 📝 **Düzenle** | Canlı önizlemeli kod editörü ve görsel mod. Bölüm sıralama, içindekiler, stiller, görseller, fontlar, kitap genelinde bul ve değiştir, geri al/yinele, dışa aktarmadan önce doğrulama. |
-| 🏷️ **Metadata** | Başlık, yazarlar, seri, dil, tanımlayıcılar, konular ve kapak. |
-| 📖 **Oku** | Sayfalı veya kaydırmalı okuyucu: açık, koyu ve sepya temalar, arama, yer imleri ve kaldığınız yerin kaydı. |
-| 📦 **Toplu işlem** | Yüzlerce kitabı aynı anda dönüştürün, doğrulayın, onarın veya optimize edin; sonucu ZIP olarak indirin. |
-| 🌍 **Diller** | Türkçe ve İngilizce arayüz; yeni çevirilere açığız. |
+| Dönüştürücü | EPUB, KEPUB, PDF, AZW3, MOBI, DOCX, HTML, Markdown ve TXT arasında dönüştürme. |
+| PDF → EPUB | Akışkan metin, başlık, paragraf, dipnot ve görselleri yeniden oluşturma veya taranmış sayfaları görsel olarak koruma. |
+| OCR | Tesseract.js ve WebAssembly ile Türkçe ve İngilizce metin tanıma. |
+| EPUB doğrulayıcı | Paket, manifest, okuma sırası, gezinme, XHTML, CSS, bağlantılar ve erişilebilirlik için 120'den fazla denetim. |
+| EPUB onarım | Güvenli düzeltmeler, riskli düzeltmelerin incelenmesi ve EPUB 2'nin EPUB 3'e yükseltilmesi. |
+| EPUB optimizasyon | Görsel sıkıştırma, CSS temizliği, kopyaların kaldırılması ve cihaz profilleri. |
+| EPUB editörü | Canlı önizlemeyle XHTML, stil, bölüm sırası ve içindekiler düzenleme. |
+| Metadata editörü | Başlık, yazar, kapak, seri, dil, tanımlayıcı ve konu düzenleme. |
+| Metin onarımı | Bozuk karakterleri, OCR hatalarını ve bölünmüş kelimeleri kurallarla düzeltme. İsteğe bağlı yapay zekâ için sunucu yapılandırması gerekir. |
+| EPUB okuyucu | Açık, koyu ve sepya temalar, yer imleri ve okuma konumunun kaydedilmesi. |
+| Toplu işlem | Birden çok kitabı dönüştürme, doğrulama, onarma veya optimize etme ve sonuçları ZIP olarak indirme. |
 
-### Biçimler
+Türkçe ve İngilizce arayüz. Dosya seçildiğinde veya sürüklendiğinde, kitap algılanırken veya açılırken yükleme penceresi gösterilir. Desteklenen işlemlerde iptal ve hata sonrası yeniden deneme seçenekleri bulunur. Tarayıcı depolaması kullanılamazsa araç doğrudan açılabilir.
 
-| Biçim | Okuma | Yazma | Not |
-|---|:---:|:---:|---|
-| EPUB 2 / 3 | ✅ | ✅ | EPUB 3.3 çıktı |
-| KEPUB (Kobo) | ✅ | ✅ | |
-| PDF | ✅ | ✅ | Dijital ve taranmış (OCR) girdi; dizilmiş çıktı |
-| AZW3 (KF8) / MOBI | ✅ | ✅ | Yerel yazıcılar; [Kindle cihazlarda test desteği arıyoruz](ROADMAP.md) |
-| DOCX | ✅ | ✅ | |
-| HTML / Markdown / TXT | ✅ | ✅ | |
-| FB2, RTF, DjVu, KFX | tanınır | — | Biçim tanınır ve açıklanır |
-| DRM korumalı dosyalar | tanınır | — | Neden işlenemediği açıklanarak reddedilir. LibrePub DRM kaldırmaz. |
+## PDF dönüştürme
 
-Her özelliğin durumu ve onu kanıtlayan test: [FEATURE_MATRIX.md](FEATURE_MATRIX.md).
+PDF içeriğine uygun yöntemi seçin.
 
-## Ekran görüntüleri
-
-| Doğrulama raporu | Canlı önizlemeli editör |
+| PDF türü | Önerilen yöntem |
 |---|---|
-| ![Dosya, satır ve "onarılabilir" işaretiyle hataları listeleyen doğrulama raporu](docs/images/validator.png) | ![Bölüm listesi, XHTML kaynağı ve önizlemeyle EPUB editörü](docs/images/editor.png) |
-| **Okuyucu (koyu tema)** | **Koyu tema** |
-| ![İlerleme çubuğuyla bir bölümü gösteren okuyucu](docs/images/reader.png) | ![Koyu temada LibrePub ana sayfası](docs/images/home-dark.png) |
+| Dijital roman ve düz yazı | PDF → EPUB ve roman modu. Bölüm başlıkları, diyaloglar, şiirler, alıntılar ve paragraflar yeniden oluşturulur. |
+| Taranmış metin | OCR → EPUB. Türkçe, İngilizce veya iki dil birden seçilebilir. Statik sitede metin tanıma cihazınızda çalışır. |
+| Manga, çizgi roman ve görsel ağırlıklı taramalar | OCR kapalı PDF → EPUB. Orijinal sayfa görselleri sabit düzenli EPUB içinde korunur. Her tarama sayfası ayrı bir okuma öğesidir. |
 
-## Hızlı başlangıç
+PDF düzeni kurallar ve sezgisel yöntemlerle analiz edilir. Karmaşık tipografi, sıra dışı düzenler ve düşük kaliteli taramalar elle düzenleme gerektirebilir. OCR zaman alabilir, büyük dosyalar cihaz belleğiyle sınırlıdır. Tarayıcı OCR motorunu ve dil modellerini gerektiğinde indirir.
 
-**Docker** (stüdyo, API ve Tesseract OCR tek konteynerde):
+### Desteklenen biçimler
 
-```bash
+| Biçim | Okuma | Yazma |
+|---|:---:|:---:|
+| EPUB 2 / 3 | Evet | Evet (EPUB 3) |
+| KEPUB (Kobo) | Evet | Evet |
+| PDF | Evet | Evet |
+| AZW3 (KF8) / MOBI | Evet | Evet |
+| DOCX | Evet | Evet |
+| HTML / Markdown / TXT | Evet | Evet |
+| FB2, RTF, DjVu, KFX | Yalnızca algılama | Hayır |
+| DRM korumalı dosyalar | Yalnızca algılama | Hayır |
+
+Kindle kaynaklı dosyalarda ve fiziksel e-okuyucularda daha geniş testlere ihtiyaç var. [Özellik matrisi](FEATURE_MATRIX.md) ve [yol haritası](ROADMAP.md) ayrıntıları içerir.
+
+## Gizlilik ve çalışma biçimi
+
+- Canlıdaki statik stüdyoda OCR, dönüştürme, okuma, doğrulama ve onarım tarayıcıda gerçekleşir.
+- Her indirme yeni bir dosyadır. Orijinal dosyanızın üzerine yazılmaz.
+- Üyelik gerekmez ve DRM kaldırma özelliği yoktur.
+- İsteğe bağlı sunucu işlemlerinde seçilen kitap onayınızla sunucuya gönderilebilir. Yapay zekâ yapılandırma gerektirir ve statik sitede kapalıdır.
+
+## Kurulum
+
+### Statik barındırma (Windows Plesk / IIS dahil)
+
+Derleme yapılan bilgisayarda Node.js 22 veya üzeri gerekir. Yayın sunucusunda statik dosya sunumu yeterlidir. Windows hosting hesabına Python, Node.js veya Tesseract kurmanız gerekmez.
+
+```powershell
 git clone https://github.com/alperinc/librepub.git
 cd librepub
-docker compose up -d --build
-# http://127.0.0.1:8080 adresini açın
+npm ci
+.\build-plesk.ps1
 ```
 
-**Kaynaktan** (Node.js 22 veya üstü):
+Oluşturulan Plesk ZIP arşivinin içeriğini sitenizin belge köküne yükleyin. IIS için URL Rewrite ve paketteki web.config gerekir. [Türkçe Plesk rehberi](PLESK-TR.md) ve [sunucu kurulum rehberi](docs/self-hosting.md).
+
+### Docker ve isteğe bağlı sunucu
 
 ```bash
-npm install
+docker compose up -d --build
+# http://127.0.0.1:8080
+```
+
+### Geliştirme
+
+```bash
+npm ci
 npm run build
-npm run serve        # http://127.0.0.1:8080
+npm run dev:web
+# http://localhost:4321
 ```
 
-Sunucu ayarları, OCR kurulumu ve ters vekil sunucu notları: [docs/self-hosting.md](docs/self-hosting.md).
+İsteğe bağlı Node sunucusu için derlemeden sonra npm run serve komutunu çalıştırın.
 
-## Nasıl çalışır
+## Testler
 
-```mermaid
-flowchart LR
-  F[Kitabınız] --> W["Tarayıcıdaki motor<br/>(Web Worker)"]
-  W -->|dönüştür · doğrula · onar<br/>düzenle · optimize et · oku| O[İndirdiğiniz yeni dosya]
-  W -.->|yalnızca siz seçerseniz:<br/>OCR, çok büyük dosyalar| S["LibrePub sunucusu<br/>dosyalar 30 dk sonra silinir"]
-  S -.-> O
+```bash
+npm test
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-- **`packages/core`**: TypeScript ile yazılmış, yerel (native) bağımlılığı olmayan motor. ZIP, XML, EPUB, PDF, MOBI/AZW3 ve DOCX'in yanı sıra doğrulayıcı, onarım, optimizasyon, dizgi, restorasyon ve OCR bağdaştırıcılarını içerir. Hem tarayıcıda hem Node'da çalışır.
-- **`apps/web`**: Preact adalarıyla kurulmuş, sıkı İçerik Güvenliği Politikası'na (CSP) sahip Astro statik sitesi.
-- **`packages/server`**: iş kuyruğu, worker thread'ler ve Tesseract içeren, herkese açık barındırmaya göre sıkılaştırılmış Fastify API'si.
+Birim ve entegrasyon testleri dönüştürme, EPUB bütünlüğü, PDF düzeni, OCR bağdaştırıcıları ve sunucu davranışını kapsar. Tarayıcı regresyon testleri dosya yükleme, depolama hatasından kurtulma, okuyucu ve araçlar arası dosya aktarımını denetler. Statik OCR testleri Türkçe, İngilizce, iki dil ve boş sayfaları kapsar (PUBLIC_LIBREPUB_STATIC=1 ve statik web derlemesiyle çalıştırılır).
 
-Tasarım kararları: [ARCHITECTURE.md](ARCHITECTURE.md) · Güvenlik modeli: [SECURITY.md](SECURITY.md)
+[EPUBCheck test düzeneği](scripts/epubcheck.mjs) üretilen örnek EPUB dosyalarını bağımsız olarak denetler. Bazı kitaplar elle inceleme gerektirebilir.
+
+## Proje yapısı
+
+| Klasör | Görevi |
+|---|---|
+| packages/core | TypeScript dönüştürme, doğrulama, onarım, PDF analizi ve EPUB motoru. |
+| apps/web | Astro arayüzü, Preact araçları ve tarayıcı işçileri. |
+| packages/server | İsteğe bağlı Fastify API, iş kuyruğu, Tesseract ve yapay zekâ bağdaştırıcıları. |
+| deploy/iis | Windows IIS yapılandırması. |
+| e2e | Playwright tarayıcı testleri. |
+
+[Mimari](ARCHITECTURE.md), [güvenlik](SECURITY.md) ve [üçüncü taraf lisansları](THIRD_PARTY_LICENSES.md).
 
 ## Katkı
 
-Her boyutta katkıya açığız: örnek dosyalı hata bildirimleri, çeviriler, Kindle ve Kobo cihaz testleri, yeni doğrulama denetimleri ya da koca bir araç. [CONTRIBUTING.md](CONTRIBUTING.md) ve [yol haritasındaki](ROADMAP.md) açık maddelerle başlayın.
-
-```bash
-npm install
-npm run dev:web      # stüdyo: http://localhost:4321
-npm test             # birim ve entegrasyon testleri
-```
-
-## İlkeler
-
-- Orijinal dosyanızın üzerine asla yazılmaz; her işlem yeni bir dosya üretir.
-- DRM kaldırma yok. Korumalı dosyalar tanınır ve neden işlenemedikleri açıklanır.
-- İzleme yok, hesap yok, gereksiz kişisel veri yok.
-- Yapay zekâ isteğe bağlıdır, varsayılan olarak kapalıdır ve her iş için onay ister. Kitaplar asla eğitimde kullanılmaz.
-
-## Projeye destek olun
-
-LibrePub işinize yaradıysa **bir ⭐ verin**. Diğer okurların, yazarların ve yayıncıların onu bulmasının en kolay yolu bu. Okuma grubunuzla ya da yayın ekibinizle paylaşmanız da çok yardımcı olur.
-
-<a href="https://star-history.com/#alperinc/librepub&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=alperinc/librepub&type=Date&theme=dark">
-    <img alt="LibrePub yıldız geçmişi" src="https://api.star-history.com/svg?repos=alperinc/librepub&type=Date" width="600">
-  </picture>
-</a>
+Hata bildirimleri, paylaşma izniniz olan örnek dosyalar, çeviriler, e-okuyucu testleri ve pull request'ler için [katkı rehberine](CONTRIBUTING.md) göz atın. LibrePub işinize yaradıysa GitHub'da yıldız vererek destek olabilirsiniz.
 
 ## Lisans
 
-[MIT](LICENSE). Paketlenen fontlar SIL Open Font License 1.1 altındadır; tüm bağımlılıklar [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) dosyasında listelenir.
+[MIT](LICENSE). Paketlenen fontlar SIL Open Font License 1.1 kapsamındadır. Diğer üçüncü taraf bileşenlerin [kendi lisansları](THIRD_PARTY_LICENSES.md) geçerlidir.
