@@ -226,14 +226,14 @@ export const LANGUAGES: { code: string; en: string; tr: string }[] = [
   { code: 'az', en: 'Azerbaijani', tr: 'Azerbaycanca' },
 ];
 
-export function LanguageSelect(props: { locale: Locale; value: string; onChange: (v: string) => void; allowAuto?: boolean }) {
+export function LanguageSelect(props: { locale: Locale; value: string; onChange: (v: string) => void; ocr?: boolean; allowAuto?: boolean }) {
   const t = useT(props.locale);
   return (
     <label class="field">
       <span>{t('opt.language')}</span>
       <select value={props.value} onChange={(e) => props.onChange((e.target as HTMLSelectElement).value)}>
-        {props.allowAuto !== false && <option value="">{t('opt.languageAuto')}</option>}
-        {LANGUAGES.map((l) => (
+        {props.allowAuto !== false && <option value="">{props.ocr ? 'Türkçe + English' : t('opt.languageAuto')}</option>}
+        {LANGUAGES.filter(l => !props.ocr || ['tr','en'].includes(l.code)).map((l) => (
           <option key={l.code} value={l.code}>
             {l[props.locale]}
           </option>

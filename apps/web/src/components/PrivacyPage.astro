@@ -36,6 +36,16 @@ const C = {
     ],
   },
 }[locale];
+if (import.meta.env.PUBLIC_LIBREPUB_STATIC === '1') {
+  C.description = locale === 'tr' ? 'Dosyalarınız tarayıcıda işlenir. OCR için yalnızca motor ve dil dosyaları indirilir.' : 'Your files are processed locally. OCR downloads the engine and language files only.';
+  C.sections.splice(0, 3, ...(locale === 'tr' ? [
+    ['Kitaplarınız cihazınızda kalır', 'Dönüştürme, düzenleme ve metin tanıma tarayıcıda çalışır. İşlem için dosyanız yüklenmez.'],
+    ['Metin tanıma', 'OCR açıldığında bu siteden Tesseract.js ve seçtiğiniz dil modelleri indirilir. Metin restorasyonu yerel kurallar kullanır.']
+  ] : [
+    ['Your books stay on your device', 'Conversion, editing and text recognition run in the browser without uploading your book.'],
+    ['Text recognition', 'OCR downloads Tesseract.js and selected language models from this site. Text restoration uses local rules.']
+  ]));
+}
 ---
 <Base locale={locale} slug="privacy" title={C.title} description={C.description}>
   <div class="wrap">

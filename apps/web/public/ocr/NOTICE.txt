@@ -1,0 +1,6 @@
+Tesseract.js 6.0.1 worker, https://github.com/naptha/tesseract.js
+Tesseract.js-core 6.1.2 LSTM builds, https://github.com/naptha/tesseract.js-core
+See tesseract-license.txt, core-license.txt and worker.min.js.LICENSE.txt.
+Language models from @tesseract.js-data/eng and @tesseract.js-data/tur 1.0.0, 4.0.0_best_int.
+https://github.com/naptha/tessdata and https://github.com/tesseract-ocr/tessdata_fast
+Tesseract language data is distributed under Apache-2.0. Package wrappers are MIT.

@@ -7,7 +7,7 @@ import type { DeviceProfile, PageSizeName, ValidationReport } from '@librepub/co
 import { localePath, useT, type Locale, type UiKey } from '../i18n/ui';
 import type { ToolConfig } from '../i18n/tools';
 import { runEngine, EngineError, type RunHandle } from '../engine/client';
-import { serverHealth, type ServerHealth } from '../engine/server';
+import { STATIC, serverHealth, type ServerHealth } from '../engine/server';
 import { decideWhere, type Where } from '../engine/where';
 import type { DetectResult } from '../engine/protocol';
 import { download, openIn, type LoadedFile } from '../lib/files';
@@ -111,7 +111,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
             op: config.op,
             format: det.detected.format,
             size: file.size,
-            ocr: wantsOcr,
+            ocr: wantsOcr && !STATIC,
             serverAvailable: !!health,
             serverHasOcr: !!health?.engines.tesseract,
             serverMaxUpload: health?.limits.maxUploadBytes,
@@ -204,8 +204,8 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
               started={phase.started}
               done={phase.done}
               total={phase.total}
-              note={phase.stage === 'waiting' && phase.position ? t('run.queued', { n: phase.position }) : undefined}
-              stages={stagesFor(config.op, where).map(
+              note={phase.stage === 'ocr' ? (locale === 'tr' ? 'Sayfa ' : 'Page ') + phase.done + ' / ' + phase.total : phase.stage === 'waiting' && phase.position ? t('run.queued', { n: phase.position }) : undefined}
+              stages={(STATIC && wantsOcr ? ['reading', 'converting', 'ocr', 'packaging'] : stagesFor(config.op, where)).map(
                 (k): StageState => ({ key: k, label: t(`stage.${k}` as UiKey), state: k === phase.stage ? 'active' : phase.seen.includes(k) || stagesFor(config.op, where).indexOf(k) < stagesFor(config.op, where).indexOf(phase.stage) ? 'done' : 'pending' }),
               )}
               onCancel={() => job.current?.cancel()}
@@ -235,7 +235,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
           </div>
         )}
         <WhereBadge locale={locale} where={where!} ttlMs={health?.limits.resultTtlMs} />
-        {health === null && config.op !== 'validate' && <p class="hint">{t('where.serverOff')}</p>}
+        {!STATIC && health === null && config.op !== 'validate' && <p class="hint">{t('where.serverOff')}</p>}
       </div>
     );
   }
@@ -264,7 +264,7 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
                 <strong style="padding:0.55rem 0">{TARGET_LABELS[config.target]}</strong>
               </div>
             )}
-            {TEXT_SOURCES.includes(det.detected.format) && <LanguageSelect locale={locale} value={language} onChange={setLanguage} />}
+            {TEXT_SOURCES.includes(det.detected.format) && <LanguageSelect ocr={STATIC && wantsOcr} locale={locale} value={language} onChange={setLanguage} />}
             {target === 'pdf' && (
               <label class="field">
                 <span>{t('opt.pageSize')}</span>
@@ -287,13 +287,13 @@ export default function ToolRunner(props: { locale: Locale; config: ToolConfig }
               {isPdf && det.pdf && (
                 <p class="hint">
                   {locale === 'tr'
-                    ? `${det.pdf.pages} sayfa · ${det.pdf.kind === 'digital' ? 'dijital metin' : det.pdf.kind === 'scanned' ? 'taranmış' : det.pdf.kind === 'mixed' ? 'karışık' : det.pdf.kind}${det.pdf.pagesNeedingOcr.length ? ` · OCR gereken sayfa: ${det.pdf.pagesNeedingOcr.length}` : ''}`
-                    : `${det.pdf.pages} pages · ${det.pdf.kind}${det.pdf.pagesNeedingOcr.length ? ` · pages needing OCR: ${det.pdf.pagesNeedingOcr.length}` : ''}`}
+                    ? `${det.pdf.pages} sayfa · ${det.pdf.kind === 'digital' ? 'dijital metin' : det.pdf.kind === 'scanned' ? 'taranmış' : det.pdf.kind === 'mixed' ? 'karışık' : det.pdf.kind}${det.pdf.pagesNeedingOcr.length ? ` · İlk 40 sayfada OCR gereken: ${det.pdf.pagesNeedingOcr.length}` : ''}`
+                    : `${det.pdf.pages} pages · ${det.pdf.kind}${det.pdf.pagesNeedingOcr.length ? ` · scans in first 40 pages: ${det.pdf.pagesNeedingOcr.length}` : ''}`}
                 </p>
               )}
               {isPdf && (
                 <label class="check">
-                  <input type="checkbox" checked={ocr} onChange={(e) => setOcr((e.target as HTMLInputElement).checked)} />
+                  <input type="checkbox" checked={ocr} onChange={(e) => { setOcr((e.target as HTMLInputElement).checked); if (STATIC && !['tr','en'].includes(language)) setLanguage(''); }} />
                   <span>
                     {t('opt.ocr')}
                     <span class="hint" style="display:block">{t('opt.ocrNote')}</span>

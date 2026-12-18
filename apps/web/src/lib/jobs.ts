@@ -53,7 +53,7 @@ export function startJob(file: LoadedFile, spec: JobSpec, where: Where, onProgre
       h = runEngine({ op: 'optimize', bytes: file.bytes, fileName: file.fileName, args: spec.args }, progress);
       break;
     case 'convert': {
-      const { ocr: _ocr, ...args } = spec.args;
+      const args = spec.args;
       h = runEngine({ op: 'convert', bytes: file.bytes, args: { ...args, fileName: file.fileName } }, progress);
       break;
     }
@@ -69,6 +69,6 @@ export function stagesFor(op: JobSpec['op'], where: Where): string[] {
 
 /** Map a server stage name (free text) or engine stage onto our stage keys. */
 export function normaliseStage(op: JobSpec['op'], stage: string): string {
-  if (['uploading', 'waiting', 'downloading', 'reading', 'packaging', 'detecting'].includes(stage)) return stage;
+  if (['uploading', 'waiting', 'downloading', 'reading', 'packaging', 'detecting', 'ocr'].includes(stage)) return stage;
   return { validate: 'validating', repair: 'repairing', optimize: 'optimizing', convert: 'converting' }[op];
 }

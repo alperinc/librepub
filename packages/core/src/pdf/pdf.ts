@@ -85,6 +85,26 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
+// A dedicated browser worker has no document for pdf.js's DOMCanvasFactory.
+class WorkerCanvasFactory {
+  getNoAlphaContext(canvas: OffscreenCanvas) {
+    return canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  }
+  create(width: number, height: number) {
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('2D canvas unavailable');
+    return { canvas, context };
+  }
+  reset({ canvas }: { canvas: OffscreenCanvas }, width: number, height: number) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  destroy(target: { canvas: OffscreenCanvas }) {
+    this.reset(target, 0, 0);
+  }
+}
+
 export async function openPdf(bytes: Uint8Array, opts: PdfOpenOptions = {}): Promise<{ pdfjs: Pdfjs; pdf: PdfDoc; close: () => Promise<void> }> {
   const pdfjs = await loadPdfjs();
   try {
@@ -97,6 +117,7 @@ export async function openPdf(bytes: Uint8Array, opts: PdfOpenOptions = {}): Pro
       fontExtraProperties: true,
       useSystemFonts: false,
       isOffscreenCanvasSupported: false,
+      CanvasFactory: typeof document === 'undefined' && typeof OffscreenCanvas !== 'undefined' ? WorkerCanvasFactory : undefined,
       enableXfa: false,
       stopAtErrors: false,
       verbosity: 0,
@@ -629,11 +650,38 @@ function getObj(page: PdfPage, name: string, timeoutMs = 5000): Promise<any> {
 }
 
 /** Original JPEG bytes of an image XObject, via pdf-lib (unencrypted files only). */
-async function jpegExtractor(bytes: Uint8Array): Promise<((ref: string) => Uint8Array | null) | null> {
+async function jpegExtractor(bytes: Uint8Array): Promise<((ref: string | number) => Uint8Array | null) | null> {
   try {
-    const { PDFDocument, PDFName, PDFRawStream, PDFRef, PDFArray } = await import('pdf-lib');
+    const { PDFDocument, PDFName, PDFRawStream, PDFRef, PDFArray, PDFDict, decodePDFRawStream } = await import('pdf-lib');
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false, throwOnInvalidObject: false });
-    return (ref: string) => {
+    return (ref: string | number) => {
+      // Only reuse a standalone upright JPEG. Composite artwork, clipping,
+      // overlays and rotated pages must go through the renderer.
+      if (typeof ref === 'number') {
+        try {
+          const page = doc.getPage(ref);
+          if (page.getRotation().angle || page.node.Annots()?.size()) return null;
+          const contents = page.node.Contents();
+          const stream = contents instanceof PDFArray && contents.size() === 1 ? contents.lookup(0) : contents;
+          if (!(stream instanceof PDFRawStream) || stream.contents.length > 2048) return null;
+          const commands = new TextDecoder().decode(decodePDFRawStream(stream).decode()).trim().replace(/\s+/g, ' ');
+          const match = /^(?:q )?([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm (?:0 0 m 1 0 l 1 1 l 0 1 l h W n q )?\/([A-Za-z0-9_]+) Do Q$/.exec(commands);
+          if (!match) return null;
+          const [w, h, x, y] = match.slice(1, 5).map(Number);
+          const box = page.getCropBox();
+          if (!(w > 0 && h > 0 && x >= box.x - 0.01 && y >= box.y - 0.01 && x+w <= box.x+box.width+0.01 && y+h <= box.y+box.height+0.01)) return null;
+          const objects = page.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
+          const image = objects?.get(PDFName.of(match[5]));
+          if (!(image instanceof PDFRef)) return null;
+          const obj = doc.context.lookup(image);
+          if (!(obj instanceof PDFRawStream)) return null;
+          const field = (key: string) => obj.dict.get(PDFName.of(key));
+          if (field('Subtype') !== PDFName.of('Image') || field('SMask') || field('Mask') || field('ImageMask')) return null;
+          if (!['/DeviceGray', '/DeviceRGB'].includes(String(field('ColorSpace')))) return null;
+          if (!(Math.abs(Number(String(field('Width'))) * h / (Number(String(field('Height'))) * w) - 1) < 0.01)) return null;
+          ref = image.objectNumber + 'R' + image.generationNumber;
+        } catch { return null; }
+      }
       const m = /^(\d+)R(\d*)$/.exec(ref);
       if (!m) return null;
       const obj = doc.context.lookup(PDFRef.of(Number(m[1]), Number(m[2] || 0)));
@@ -669,6 +717,7 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
     const report: PdfImportReport = { analysis, ocrPages: [], imagePages: [], dehyphenated: 0, headings: 0, footnotes: 0, images: 0, chapterSource: 'single' };
     const language = o.language ?? analysis.language ?? 'en';
 
+    const jpeg = analysis.encrypted || !(o.images || o.scannedFallback === 'image') ? null : await jpegExtractor(bytes);
     // OCR scanned (and optionally garbled) pages.
     for (const p of pages) {
       const needs = p.info.kind === 'scanned' || (p.info.kind === 'text' && p.info.garbled > 0.15 && (o.ocrGarbled ?? true));
@@ -682,19 +731,28 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
         const pre = o.ocrPreprocess === false ? null : preprocessForOcr(img);
         const res = await o.ocr(pre ? grayToRgba(pre.image) : img, { page: p.info.index, language, signal: o.signal });
         if (pre?.box && (pre.box.x || pre.box.y)) shiftOcr(res, pre.box.x, pre.box.y);
-        p.content.runs = ocrToRuns(res, scale);
-        p.imageDraws = [];
+        const runs = ocrToRuns(res, scale);
         report.ocrPages.push({ page: p.info.index, engine: res.engine, confidence: res.confidence, ms: res.ms, preprocessing: pre?.steps });
         if (res.confidence < o.lowConfidence) warnings.push(`Page ${p.info.index + 1}: low OCR confidence (${Math.round(res.confidence * 100)}%). Review this page.`);
-      } else if (p.info.kind === 'scanned') {
+        if (runs.length) {
+          p.content.runs = runs;
+          p.imageDraws = [];
+          pdfPages[p.info.index].cleanup?.();
+          continue;
+        }
+        // An empty OCR response must not erase artwork or existing text.
+      }
+      if (p.info.kind === 'scanned') {
         if (o.scannedFallback === 'image') {
-          const img = await renderPdfPage(pdf, pdfPages[p.info.index], 150);
+          const raw = jpeg?.(p.info.index);
+          const img = raw ? null : await renderPdfPage(pdf, pdfPages[p.info.index], 150);
           const id = `page${p.info.index + 1}`;
-          resources.push({ id, name: `page-${String(p.info.index + 1).padStart(4, '0')}.png`, mediaType: 'image/png', data: encodePng(img.data, img.width, img.height, 4, 9) });
+          resources.push({ id, name: `page-${String(p.info.index + 1).padStart(4, '0')}.${raw ? 'jpg' : 'png'}`, mediaType: raw ? 'image/jpeg' : 'image/png', data: raw ?? encodePng(img!.data, img!.width, img!.height, 4, 6) });
           p.content.runs = [];
           p.imageDraws = [];
           p.content.images = [{ x: 0, y: 0, w: p.info.width, h: p.info.height, resource: id, alt: `Page ${p.info.index + 1}` }];
           report.imagePages.push(p.info.index);
+          pdfPages[p.info.index].cleanup?.();
         }
       }
     }
@@ -703,7 +761,7 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
 
     // Images.
     if (o.images) {
-      const jpeg = analysis.encrypted ? null : await jpegExtractor(bytes);
+
       const seen = new Map<string, { id: string; pages: Set<number> }>();
       let n = 0;
       for (const p of pages) {
@@ -744,7 +802,7 @@ export async function pdfToIr(bytes: Uint8Array, opts: PdfImportOptions = {}): P
         for (const p of pages) p.content.images = p.content.images.filter((im) => !repeated.has(im.resource));
         for (let i = resources.length - 1; i >= 0; i--) if (repeated.has(resources[i].id)) resources.splice(i, 1);
       }
-      report.images = resources.filter((r) => r.id.startsWith('img')).length;
+      report.images = report.imagePages.length + resources.filter((r) => r.id.startsWith('img')).length;
     }
 
     // Layout.
@@ -1001,3 +1059,4 @@ export async function pdfToText(bytes: Uint8Array, opts: PdfImportOptions = {}):
   const { exportTxt } = await import('../convert/export-text.js');
   return exportTxt(book);
 }
+

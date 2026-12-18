@@ -18,6 +18,7 @@ export interface DetectResult {
 }
 
 export interface ConvertArgs {
+  ocr?: boolean;
   to: string;
   fileName: string;
   language?: string;

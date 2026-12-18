@@ -5,6 +5,7 @@
 import { EngineError, type RunHandle } from './client';
 import type { FileOutput } from './protocol';
 
+export const STATIC = import.meta.env.PUBLIC_LIBREPUB_STATIC === '1';
 export const API_BASE: string = (import.meta.env.PUBLIC_LIBREPUB_API as string | undefined) ?? '/api';
 
 export interface ServerHealth {
@@ -30,6 +31,7 @@ let healthPromise: Promise<ServerHealth | null> | null = null;
 
 /** Health of the server, or null when it is not reachable (cached per page). */
 export function serverHealth(): Promise<ServerHealth | null> {
+  if (STATIC) return Promise.resolve(null);
   healthPromise ??= (async () => {
     try {
       const ctl = new AbortController();

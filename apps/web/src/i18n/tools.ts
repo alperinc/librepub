@@ -13,7 +13,7 @@ export interface ToolConfig {
   accept: string[];
   /** Fixed target for conversions; omitted = user chooses. */
   target?: string;
-  /** OCR switched on by default (needs the server). */
+  /** OCR switched on by default. */
   ocr?: boolean;
 }
 
@@ -98,7 +98,7 @@ export const TOOLS: Tool[] = [
           'Download the EPUB, then open it in the reader to check the result.',
         ],
         faq: [
-          { q: 'My PDF is a scan. Will it work?', a: 'Scanned pages need OCR. Use the OCR to EPUB tool, which runs Tesseract on the LibrePub server for the pages that need it.' },
+          { q: 'My PDF is a scan. Will it work?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "For selectable text, enable OCR. Leave it off to preserve scanned pages as images." : 'Scanned pages need OCR. Use the OCR to EPUB tool, which runs Tesseract on the LibrePub server for the pages that need it.' },
           { q: 'Are headers and page numbers removed?', a: 'Lines that repeat at the top or bottom of many pages are recognised as running headers and footers and left out of the text.' },
           { q: 'What about password-protected PDFs?', a: 'LibrePub asks for the password. It does not bypass protection that forbids copying text.' },
         ],
@@ -115,7 +115,7 @@ export const TOOLS: Tool[] = [
           'EPUB’ı indirin, ardından sonucu kontrol etmek için okuyucuda açın.',
         ],
         faq: [
-          { q: 'PDF’im taranmış. İşe yarar mı?', a: 'Taranmış sayfalar OCR gerektirir. Gereken sayfalarda LibrePub sunucusunda Tesseract çalıştıran OCR’dan EPUB’a aracını kullanın.' },
+          { q: 'PDF’im taranmış. İşe yarar mı?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Seçilebilir metin için OCR’ı açın. Taranmış sayfaları görsel olarak korumak için kapalı bırakın." : 'Taranmış sayfalar OCR gerektirir. Gereken sayfalarda LibrePub sunucusunda Tesseract çalıştıran OCR’dan EPUB’a aracını kullanın.' },
           { q: 'Üst bilgiler ve sayfa numaraları kaldırılır mı?', a: 'Birçok sayfanın üstünde veya altında tekrarlanan satırlar üst/alt bilgi olarak tanınır ve metne alınmaz.' },
           { q: 'Parola korumalı PDF’ler ne olacak?', a: 'LibrePub parolayı sorar. Metin kopyalamayı yasaklayan korumayı aşmaz.' },
         ],
@@ -136,14 +136,14 @@ export const TOOLS: Tool[] = [
         lead: 'For scanned books, the text has to be recognised first. LibrePub renders each scanned page, cleans the image — contrast, noise, skew, margins — and runs Tesseract with the right language model. Pages that already contain digital text are read directly. Low-confidence pages are flagged in the report so you know where to look.',
         steps: [
           'Drop the scanned PDF and choose the book’s language.',
-          'The file is uploaded to the LibrePub server, where OCR runs in an isolated job.',
+          import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Your browser loads the language model and reads scanned pages on your device." : 'The file is uploaded to the LibrePub server, where OCR runs in an isolated job.',
           'Follow the progress page by page; you can cancel at any time.',
           'Download the EPUB. Run text restoration to fix remaining recognition errors.',
         ],
         faq: [
-          { q: 'Why does OCR run on the server?', a: 'Recognising a whole book takes a lot of memory and time. The server runs it in an isolated worker with a time limit and deletes your file afterwards.' },
+          { q: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Where does OCR run?" : 'Why does OCR run on the server?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "OCR runs in your browser. Processing time depends on the number of pages and your device." : 'Recognising a whole book takes a lot of memory and time. The server runs it in an isolated worker with a time limit and deletes your file afterwards.' },
           { q: 'How accurate is it?', a: 'It depends on scan quality. The report gives a confidence score per page and lists pages below the threshold.' },
-          { q: 'Which languages?', a: 'Any language the server has a Tesseract model for. Turkish is a priority, including the dotted and dotless i.' },
+          { q: 'Which languages?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "English, Turkish or both together." : 'Any language the server has a Tesseract model for. Turkish is a priority, including the dotted and dotless i.' },
         ],
       },
       tr: {
@@ -153,14 +153,14 @@ export const TOOLS: Tool[] = [
         lead: 'Taranmış kitaplarda önce metnin tanınması gerekir. LibrePub her taranmış sayfayı işler, görüntüyü temizler — kontrast, gürültü, eğiklik, kenar boşlukları — ve Tesseract’ı doğru dil modeliyle çalıştırır. Zaten dijital metin içeren sayfalar doğrudan okunur. Düşük güvenli sayfalar raporda işaretlenir; nereye bakmanız gerektiğini bilirsiniz.',
         steps: [
           'Taranmış PDF’i bırakın ve kitabın dilini seçin.',
-          'Dosya LibrePub sunucusuna yüklenir; OCR yalıtılmış bir işte çalışır.',
+          import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Tarayıcınız dil modelini indirir ve sayfaları cihazınızda okur." : 'Dosya LibrePub sunucusuna yüklenir; OCR yalıtılmış bir işte çalışır.',
           'İlerlemeyi sayfa sayfa izleyin; istediğiniz an iptal edebilirsiniz.',
           'EPUB’ı indirin. Kalan tanıma hatalarını düzeltmek için metin restorasyonunu çalıştırın.',
         ],
         faq: [
-          { q: 'OCR neden sunucuda çalışıyor?', a: 'Bütün bir kitabı tanımak çok bellek ve zaman ister. Sunucu bunu süre sınırı olan yalıtılmış bir worker’da çalıştırır ve ardından dosyanızı siler.' },
+          { q: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "OCR nerede çalışıyor?" : 'OCR neden sunucuda çalışıyor?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "OCR tarayıcınızda çalışır. İşlem süresi sayfa sayısına ve cihazınıza bağlıdır." : 'Bütün bir kitabı tanımak çok bellek ve zaman ister. Sunucu bunu süre sınırı olan yalıtılmış bir worker’da çalıştırır ve ardından dosyanızı siler.' },
           { q: 'Ne kadar doğru?', a: 'Tarama kalitesine bağlıdır. Rapor her sayfa için bir güven puanı verir ve eşiğin altındaki sayfaları listeler.' },
-          { q: 'Hangi diller?', a: 'Sunucuda Tesseract modeli bulunan her dil. Noktalı ve noktasız i dahil Türkçe önceliklidir.' },
+          { q: 'Hangi diller?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Türkçe, İngilizce veya ikisi birlikte." : 'Sunucuda Tesseract modeli bulunan her dil. Noktalı ve noktasız i dahil Türkçe önceliklidir.' },
         ],
       },
     },
@@ -429,9 +429,9 @@ export const TOOLS: Tool[] = [
     text: {
       en: {
         title: 'Fix OCR and encoding errors in e-books — text restoration | LibrePub',
-        description: 'Repair broken characters, mojibake, Turkish letters, split words, page numbers, ligatures and spacing in EPUB and text files. Review every change; AI suggestions are optional and off by default.',
+        description: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Repair broken characters, mojibake, Turkish letters, split words, page numbers, ligatures and spacing in EPUB and text files. Review every change." : 'Repair broken characters, mojibake, Turkish letters, split words, page numbers, ligatures and spacing in EPUB and text files. Review every change; AI suggestions are optional and off by default.',
         h1: 'Text restoration',
-        lead: 'Books that went through OCR or a bad encoding are full of small faults: “ÅŸ” instead of “ş”, words split at line ends, page numbers inside paragraphs, “ﬁ” ligatures, stray spaces before punctuation. LibrePub fixes them with deterministic rules, tuned first for Turkish. Certain fixes are applied automatically; uncertain ones are shown side by side so you can accept or reject each one. Optional AI suggestions go through strict guardrails and are never applied without your approval.',
+        lead: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Books that went through OCR or a bad encoding are full of small faults: “ÅŸ” instead of “ş”, words split at line ends, page numbers inside paragraphs, “ﬁ” ligatures, stray spaces before punctuation. LibrePub fixes them with deterministic rules, tuned first for Turkish. Certain fixes are applied automatically; uncertain ones are shown side by side so you can accept or reject each one." : 'Books that went through OCR or a bad encoding are full of small faults: “ÅŸ” instead of “ş”, words split at line ends, page numbers inside paragraphs, “ﬁ” ligatures, stray spaces before punctuation. LibrePub fixes them with deterministic rules, tuned first for Turkish. Certain fixes are applied automatically; uncertain ones are shown side by side so you can accept or reject each one. Optional AI suggestions go through strict guardrails and are never applied without your approval.',
         steps: [
           'Drop an EPUB or a text file.',
           'Review the proposed changes, filtered by rule.',
@@ -440,15 +440,15 @@ export const TOOLS: Tool[] = [
         ],
         faq: [
           { q: 'Will it rewrite my book?', a: 'No. The rules only repair characters, spacing and line breaks. Nothing is summarised or reworded.' },
-          { q: 'Is AI used?', a: 'Only if you ask for it and agree to send the text to the AI service configured on the server. Suggestions that add or drop words, change numbers or rewrite sentences are rejected automatically.' },
+          { q: 'Is AI used?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "No. Local rules repair the text." : 'Only if you ask for it and agree to send the text to the AI service configured on the server. Suggestions that add or drop words, change numbers or rewrite sentences are rejected automatically.' },
           { q: 'Which languages?', a: 'The rules work for any Latin-script language; Turkish has extra rules for its letters and suffixes.' },
         ],
       },
       tr: {
         title: 'E-kitaplardaki OCR ve kodlama hatalarını düzeltin — metin restorasyonu | LibrePub',
-        description: 'EPUB ve metin dosyalarındaki bozuk karakterleri, mojibake’yi, Türkçe harfleri, bölünmüş kelimeleri, sayfa numaralarını, ligatürleri ve boşlukları onarın. Her değişikliği inceleyin; yapay zekâ önerileri isteğe bağlıdır ve varsayılan olarak kapalıdır.',
+        description: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "EPUB ve metin dosyalarındaki bozuk karakterleri, mojibake’yi, Türkçe harfleri, bölünmüş kelimeleri, sayfa numaralarını, ligatürleri ve boşlukları onarın. Her değişikliği inceleyin." : 'EPUB ve metin dosyalarındaki bozuk karakterleri, mojibake’yi, Türkçe harfleri, bölünmüş kelimeleri, sayfa numaralarını, ligatürleri ve boşlukları onarın. Her değişikliği inceleyin; yapay zekâ önerileri isteğe bağlıdır ve varsayılan olarak kapalıdır.',
         h1: 'Metin restorasyonu',
-        lead: 'OCR’dan veya hatalı bir kodlamadan geçmiş kitaplar küçük kusurlarla doludur: “ş” yerine “ÅŸ”, satır sonunda bölünmüş kelimeler, paragrafların içinde sayfa numaraları, “ﬁ” ligatürleri, noktalamadan önce fazladan boşluklar. LibrePub bunları önce Türkçe için ayarlanmış deterministik kurallarla düzeltir. Kesin düzeltmeler otomatik uygulanır; emin olunamayanlar yan yana gösterilir ve her birini kabul veya reddedebilirsiniz. İsteğe bağlı yapay zekâ önerileri sıkı güvenlik kurallarından geçer ve onayınız olmadan asla uygulanmaz.',
+        lead: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "OCR’dan veya hatalı bir kodlamadan geçmiş kitaplar küçük kusurlarla doludur: “ş” yerine “ÅŸ”, satır sonunda bölünmüş kelimeler, paragrafların içinde sayfa numaraları, “ﬁ” ligatürleri, noktalamadan önce fazladan boşluklar. LibrePub bunları önce Türkçe için ayarlanmış deterministik kurallarla düzeltir. Kesin düzeltmeler otomatik uygulanır; emin olunamayanlar yan yana gösterilir ve her birini kabul veya reddedebilirsiniz." : 'OCR’dan veya hatalı bir kodlamadan geçmiş kitaplar küçük kusurlarla doludur: “ş” yerine “ÅŸ”, satır sonunda bölünmüş kelimeler, paragrafların içinde sayfa numaraları, “ﬁ” ligatürleri, noktalamadan önce fazladan boşluklar. LibrePub bunları önce Türkçe için ayarlanmış deterministik kurallarla düzeltir. Kesin düzeltmeler otomatik uygulanır; emin olunamayanlar yan yana gösterilir ve her birini kabul veya reddedebilirsiniz. İsteğe bağlı yapay zekâ önerileri sıkı güvenlik kurallarından geçer ve onayınız olmadan asla uygulanmaz.',
         steps: [
           'Bir EPUB veya metin dosyası bırakın.',
           'Önerilen değişiklikleri kurala göre süzerek inceleyin.',
@@ -457,7 +457,7 @@ export const TOOLS: Tool[] = [
         ],
         faq: [
           { q: 'Kitabımı yeniden yazar mı?', a: 'Hayır. Kurallar yalnızca karakterleri, boşlukları ve satır sonlarını onarır. Hiçbir şey özetlenmez veya yeniden ifade edilmez.' },
-          { q: 'Yapay zekâ kullanılıyor mu?', a: 'Yalnızca siz isterseniz ve metnin sunucuda yapılandırılmış yapay zekâ servisine gönderilmesini kabul ederseniz. Kelime ekleyen veya silen, sayıları değiştiren ya da cümleleri yeniden yazan öneriler otomatik olarak reddedilir.' },
+          { q: 'Yapay zekâ kullanılıyor mu?', a: import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "Hayır. Metin cihazınızda kurallara göre onarılır." : 'Yalnızca siz isterseniz ve metnin sunucuda yapılandırılmış yapay zekâ servisine gönderilmesini kabul ederseniz. Kelime ekleyen veya silen, sayıları değiştiren ya da cümleleri yeniden yazan öneriler otomatik olarak reddedilir.' },
           { q: 'Hangi diller?', a: 'Kurallar Latin alfabeli her dilde çalışır; Türkçenin harfleri ve ekleri için ek kurallar vardır.' },
         ],
       },

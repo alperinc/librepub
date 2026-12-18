@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { RULES, type Change, type AiProposal } from '@librepub/core';
 import { localePath, useT, type Locale } from '../i18n/ui';
 import { runEngine, type EngineError, type RunHandle } from '../engine/client';
-import { runOnServer, serverHealth, type ServerHealth } from '../engine/server';
+import { STATIC, runOnServer, serverHealth, type ServerHealth } from '../engine/server';
 import type { DetectResult, WorkerResult } from '../engine/protocol';
 import { download, openIn, type LoadedFile } from '../lib/files';
 import { DropZone, ErrorNotice, FileCard, LanguageSelect, Progress, WhereBadge } from './ui';
@@ -332,7 +332,7 @@ export default function RestoreTool(props: { locale: Locale }) {
         </div>
       )}
 
-      {report && !busy && isEpub && (
+      {!STATIC && report && !busy && isEpub && (
         <div class="panel">
           <h2 style="font-size:1.2rem">{t('res.ai')}</h2>
           {!aiCfg ? (

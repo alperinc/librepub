@@ -13,7 +13,7 @@ const C = {
     h1: 'About LibrePub',
     sections: [
       ['What it is', 'LibrePub is a free, open-source studio for the whole life of an e-book: building, converting, checking, repairing, digitising, cleaning up, editing and reading. It is made for readers, authors, publishers, archivists and anyone who looks after a digital library.'],
-      ['How it is built', 'One engine, written in TypeScript, runs both in your browser and on the server. It follows the published standards — EPUB 3.3, the Open Container Format, PDF, Office Open XML and the Mobipocket/KF8 structure — rather than wrapping other converters. Heavy work such as OCR runs on a server with a job queue, limits and automatic clean-up.'],
+      ['How it is built', import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "LibrePub runs in your browser using TypeScript. Tesseract.js recognises scans on your device." : 'One engine, written in TypeScript, runs both in your browser and on the server. It follows the published standards — EPUB 3.3, the Open Container Format, PDF, Office Open XML and the Mobipocket/KF8 structure — rather than wrapping other converters. Heavy work such as OCR runs on a server with a job queue, limits and automatic clean-up.'],
       ['Principles', 'Your original file is never overwritten. Risky changes are shown before they are applied. AI is optional, off by default and fenced in by checks that stop it from inventing text. DRM is detected and reported, never removed.'],
       ['Open source', 'LibrePub is released under the MIT licence and depends only on permissively licensed libraries and fonts, listed in the project’s third-party licence file. Contributions and bug reports are welcome.'],
     ],
@@ -24,7 +24,7 @@ const C = {
     h1: 'LibrePub hakkında',
     sections: [
       ['Nedir', 'LibrePub, bir e-kitabın tüm yaşamı için özgür ve açık kaynaklı bir stüdyodur: oluşturma, dönüştürme, denetleme, onarma, dijitalleştirme, temizleme, düzenleme ve okuma. Okurlar, yazarlar, yayınevleri, arşivciler ve dijital bir kütüphaneye bakan herkes için yapılmıştır.'],
-      ['Nasıl yapıldı', 'TypeScript ile yazılmış tek bir motor hem tarayıcınızda hem de sunucuda çalışır. Başka dönüştürücüleri sarmalamak yerine yayımlanmış standartları — EPUB 3.3, Open Container Format, PDF, Office Open XML ve Mobipocket/KF8 yapısı — izler. OCR gibi ağır işler; iş kuyruğu, sınırlar ve otomatik temizlik olan bir sunucuda çalışır.'],
+      ['Nasıl yapıldı', import.meta.env.PUBLIC_LIBREPUB_STATIC === '1' ? "LibrePub tarayıcıda TypeScript ile çalışır. Tesseract.js taramaları cihazınızda metne dönüştürür." : 'TypeScript ile yazılmış tek bir motor hem tarayıcınızda hem de sunucuda çalışır. Başka dönüştürücüleri sarmalamak yerine yayımlanmış standartları — EPUB 3.3, Open Container Format, PDF, Office Open XML ve Mobipocket/KF8 yapısı — izler. OCR gibi ağır işler; iş kuyruğu, sınırlar ve otomatik temizlik olan bir sunucuda çalışır.'],
       ['İlkeler', 'Orijinal dosyanızın üzerine asla yazılmaz. Riskli değişiklikler uygulanmadan önce gösterilir. Yapay zekâ isteğe bağlıdır, varsayılan olarak kapalıdır ve metin uydurmasını engelleyen denetimlerle sınırlandırılmıştır. DRM tespit edilir ve bildirilir, asla kaldırılmaz.'],
       ['Açık kaynak', 'LibrePub MIT lisansıyla yayımlanır ve yalnızca projenin üçüncü taraf lisans dosyasında listelenen, izin verici lisanslı kütüphanelere ve fontlara dayanır. Katkılar ve hata bildirimleri memnuniyetle karşılanır.'],
     ],

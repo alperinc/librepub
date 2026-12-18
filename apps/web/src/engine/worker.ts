@@ -6,6 +6,7 @@
  * static assets (fonts, pdf.js data).
  */
 // pdf.js runs its parser in this worker instead of spawning another one.
+import { browserOcr } from './browser-ocr';
 import 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import {
   analyzePdf,
@@ -121,16 +122,21 @@ async function handle(req: Request, progress: (stage: string, done?: number, tot
     case 'convert': {
       const a = req.args;
       progress('converting');
-      const r = await convertBook(req.bytes, a.to as never, {
-        fileName: a.fileName,
-        language: a.language || undefined,
-        restore: a.restore || undefined,
-        pdf: { ...pdfAssets(), password: a.password, onProgress: (d, t) => progress('converting', d, t) },
-        typeset: a.to === 'pdf' ? { fonts: await bookFonts(), pageSize: a.pageSize } : undefined,
-      });
-      const { bytes, ...report } = r;
-      const ext = r.fileName.endsWith('.kepub.epub') ? 'kepub.epub' : r.fileName.split('.').pop()!;
-      return { output: { bytes, fileName: outputName(a.fileName, '', ext), mediaType: r.mediaType }, report } satisfies WorkerResult;
+      let pages = 0;
+      const local = a.ocr ? browserOcr(a.language, n => progress('ocr', n, pages)) : null;
+      try {
+        const r = await convertBook(req.bytes, a.to as never, {
+          fileName: a.fileName,
+          language: a.language || undefined,
+          restore: a.restore || undefined,
+          pdf: { ...pdfAssets(), password: a.password, ocr: local?.recognize, ocrDpi: 200,
+            onProgress: (d, t) => { pages = t; progress('converting', d, t); } },
+          typeset: a.to === 'pdf' ? { fonts: await bookFonts(), pageSize: a.pageSize } : undefined,
+        });
+        const { bytes, ...report } = r;
+        const ext = r.fileName.endsWith('.kepub.epub') ? 'kepub.epub' : r.fileName.split('.').pop()!;
+        return { output: { bytes, fileName: outputName(a.fileName, '', ext), mediaType: r.mediaType }, report } satisfies WorkerResult;
+      } finally { local?.close(); }
     }
     case 'restore': {
       progress('restoring');
