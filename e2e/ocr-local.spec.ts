@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument } from 'pdf-lib';
@@ -57,7 +58,7 @@ for (const lang of ['tr', 'en', '', 'blank'])
       throw Error(await page.locator('.notice--danger').first().innerText());
     const dl = page.waitForEvent('download');
     await page.locator('.btn--file').first().click();
-    const bytes = require('fs').readFileSync(await (await dl).path());
+    const bytes = readFileSync(await (await dl).path());
     const text = Object.entries(unzipSync(bytes))
       .filter(([k]) => k.endsWith('xhtml'))
       .map(([, v]) => strFromU8(v).replace(/<[^>]+>/g, ' '))
