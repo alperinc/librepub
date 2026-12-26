@@ -73,6 +73,9 @@ const current = slug;
           <a href={localePath(locale) + "#tools"}>{locale === 'tr' ? 'Tüm araçlar' : 'All tools'} <span aria-hidden="true">↓</span></a>
         </nav>
         <div class="masthead__tools">
+          <a class="donate" href="https://buymeacoffee.com/alperinc" target="_blank" rel="noopener" aria-label={t('nav.donate')} title={t('nav.donate')}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 11h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3" /></svg>
+          </a>
           <a class="icon-btn" href={localePath(other, slug)} hreflang={other} lang={other}>{t('lang.switch')}</a>
           <button class="icon-btn" type="button" data-theme-toggle aria-label={t('theme.toggle')} title={t('theme.toggle')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
@@ -91,6 +94,7 @@ const current = slug;
             <a href={localePath(locale, 'privacy')}>{t('footer.privacy')}</a>
             <a href={localePath(locale, 'about')}>{t('footer.about')}</a>
             <a href={import.meta.env.PUBLIC_SOURCE_URL ?? "https://github.com/alperinc/librepub"} rel="noopener">{t('footer.source')}</a>
+            <a href="https://buymeacoffee.com/alperinc" target="_blank" rel="noopener">{t('nav.donate')}</a>
           </nav>
         </div>
         <p style="margin-top:1rem;max-width:70ch">{t('footer.note')}</p>
